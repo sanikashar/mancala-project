@@ -1,9 +1,11 @@
 open Marble
+module MancalaBoard = Map.Make (Int)
+module MarblePit = Map.Make (Int)
 
-module IntMap = Map.Make (Int)
-
-type t = IntMap 
+type t = (Marble.t MarblePit.t) MancalaBoard.t 
 (*large pits will be at key 0 and key 7 of board*)
+
+let list_ascending num = List.init num (fun x -> x)
 
 let initialize_board marbles =
   if marbles mod 12 <> 0 || marbles < 12 then
@@ -12,24 +14,48 @@ let initialize_board marbles =
     let rec fill_pit pit x =
       match x with
       | 0 -> pit
-      | i -> fill_pit (Marble.generate () :: pit) (i - 1)
+      | i ->
+          let _ = MarblePit.add i (Marble.create_marble) pit in
+          fill_pit pit (i - 1)
     in
     List.fold_left
       (fun board key ->
-        let bag = ref (fill_pit ([]) (marbles / 12)) in
-        IntMap.add key bag board)
-      IntMap.empty
-      (List.init 12 (fun x -> x))
+        let bag = fill_pit MarblePit.empty (marbles / 12) in
+        MancalaBoard.add key bag board)
+      MancalaBoard.empty
+      (list_ascending 12)
 
-let move_marbles board pos = let pit = IntMap.find pos board in 
-if pos > 13 then invalid_arg "Position does not exist on board" else 
+(*[random_order array] creates a list containing ints ascending from 1 to the
+  length of the list in random order. Source: octachron. “More Natural/Preferred
+  Way to Shuffle an Array.” OCaml, May 2017,
+  discuss.ocaml.org/t/more-natural-preferred-way-to-shuffle-an-array/217. *)
+let random_order num =
+  let array = Array.of_list (list_ascending num) in
+  for i = num - 1 downto 1 do
+    let k = i + 1 in
+    let x = array.(k) in
+    array.(k) <- array.(i);
+    array.(i) <- x
+  done;
+  Array.to_list array
 
-let rec internal_move position group = 
-  match !group with
-  |[] -> ()
-  |h :: t -> if position < 13 then (h :: !(IntMap.find (position+1) board)); internal_move (position+1) t; else internal_move 0 group
-
+let move_marbles (board: t) pos =
+  if pos > 13 || pos < 0 then invalid_arg "Position does not exist on board"
+  else
+    let curr_pit = MancalaBoard.find pos board in
+    let rec internal_move position (group : 'a MarblePit.t) marble_indices =
+      if MarblePit.is_empty group then ()
+      else
+        let new_pos = if position = 13 then 0 else position + 1 in
+        let next_pit = MancalaBoard.find new_pos board in
+        match marble_indices with
+        | [] -> ()
+        | h :: t ->
+            let _ = MarblePit.add new_pos (MarblePit.find h group) next_pit in
+            internal_move pos curr_pit t
+    in
+    internal_move pos curr_pit (random_order (MarblePit.cardinal curr_pit))
 
 let draw_board board pos = ""
-let winner board = "" 
-  
+let winner board = ""
+ 
