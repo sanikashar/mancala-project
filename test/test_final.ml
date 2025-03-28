@@ -34,15 +34,15 @@ let tests =
          get_winner "[get_winner] is the empty string is there is no winner yet" ""
          (basic_board ());
        
-
-(*  
-          (let basic_board = basic_board () in
+  
+  
+           (let basic_board = basic_board () in
           marble_count
             "After moving the marbles from any small pit position, that \
              position will have zero marbles"
             0
             (print_endline (Board.draw_board basic_board); Board.move_marbles basic_board 1; print_endline (Board.draw_board basic_board); 
-             Board.marbles_at_pos 1 basic_board));  *)
+             Board.marbles_at_pos 1 basic_board));   
 
            (* ( "After moving marbles from the default position, the sebsequent \
             pits will have 5 marbles and any large pits will have 1 marble"
