@@ -14,7 +14,14 @@ type t = {
   color : color;
 }
 
-let create_marble pos color = { position = pos; color }
+let create_marble pos color = 
+  let c = match (String.lowercase_ascii color) with 
+  |"red" -> Red
+  |"blue" -> Blue
+  |"green" -> Green
+  |"yellow" -> Yellow 
+  |_ -> invalid_arg "Color does not exist!" in
+  { position = pos; color = c }
 let move_forward marble = marble.position <- marble.position + 1
 
 let draw_marble marble =
