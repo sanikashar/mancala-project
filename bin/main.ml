@@ -1,8 +1,11 @@
 open Final
 
 let rec return () =
-  print_endline "\nWould you like to return to your game? Type 'yes' if so: ";
-  if read_line () = "yes" then () else return ()
+  print_endline
+    "\n\
+     Would you like to return to your game? Type 'yes' if so, or 'no' to exit: ";
+  let input = String.lowercase_ascii (read_line ()) in
+  if input = "yes" then () else if input = "no" then exit 0 else return ()
 
 let run_instructions () =
   print_endline
@@ -20,37 +23,51 @@ let run_instructions () =
 let run_help () = print_endline "print supported commands + how to play"
 
 let rec run_loop b i =
-  try
-    ANSITerminal.erase Above;
-    ANSITerminal.set_cursor 1 1;
-    print_endline ("Current move: " ^ string_of_int i);
-    print_endline ("Current player: " ^ string_of_int (((i + 1) mod 2) + 1));
-    print_endline (Board.draw_board b);
-    let input = read_line () in
-    match input with
-    | "instructions" ->
-        run_instructions ();
-        return ();
-        run_loop b i
-    | "help" ->
-        run_help ();
-        return ();
-        run_loop b i
-    | "" -> ()
-    | "exit" -> raise Exit
-    | _ ->
-        print_endline
-          "That command is not supported. Type help to see a list of supported \
-           commands, or instructions for the game instructions.";
-        run_loop b (i + 1)
-  with e -> (
-    match e with
-    | Exit ->
-        print_endline "Exiting now.";
-        exit 0
-    | _ ->
-        print_endline "An error occurred.";
-        run_loop b i)
+  if Board.winner b = "" then
+    try
+      ANSITerminal.erase Above;
+      ANSITerminal.set_cursor 1 1;
+      print_endline ("Current move: " ^ string_of_int i);
+      print_endline ("Current player: " ^ string_of_int (((i + 1) mod 2) + 1));
+      print_endline (Board.draw_board b);
+      print_endline
+        "Enter your next move, or type 'help', 'instructions', or 'exit'.";
+      let input = String.lowercase_ascii (read_line ()) in
+      match input with
+      | "instructions" ->
+          run_instructions ();
+          return ();
+          run_loop b i
+      | "help" ->
+          run_help ();
+          return ();
+          run_loop b i
+      | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "10" | "11" | "12"
+        ->
+          Board.move_marbles b (int_of_string input);
+          run_loop b (i + 1)
+      | "exit" -> raise Exit
+      | _ ->
+          print_endline
+            "That command is not supported. Type help to see a list of \
+             supported commands, or instructions for the game instructions.";
+          return ();
+          run_loop b (i + 1)
+    with e -> (
+      match e with
+      | Exit ->
+          print_endline "Exiting now.";
+          exit 0
+      (* | Failure -> print_endline "Please ensure you type only the number of
+         the pit you select when \ choosing your move.\n\ Ex: '4' to select pit
+         four."; run_loop b i *)
+      | _ ->
+          print_endline "An error occurred.";
+          return ();
+          run_loop b i)
+  else
+    print_endline
+      ("Congratultions Player " ^ Board.winner b ^ ", you are the winner!")
 
 let rec run_welcome () =
   print_endline
@@ -58,7 +75,7 @@ let rec run_welcome () =
      Would you like to play now, or familiarize yourself with our commands?\n\n\
      Type 'play' to start a game, 'instructions' to learn how to play mancala, \
      or 'help' to learn our commands!";
-  match read_line () with
+  match String.lowercase_ascii (read_line ()) with
   | "play" ->
       let b = Board.initialize_board 24 in
       run_loop b 1;
