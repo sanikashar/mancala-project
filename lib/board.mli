@@ -18,6 +18,6 @@ val move_marbles : t -> int -> t
 val draw_board : t -> string
 (**[draw_board board] is the birdseye view of a mancala board *)
 
-val winner : t -> string option
+val winner : t -> string
 (**[winner board] is the name of the game's winner. If the game is still in
    play, [None] is returned. *)
