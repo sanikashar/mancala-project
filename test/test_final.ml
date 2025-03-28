@@ -6,25 +6,25 @@ let test_draw_red _ =
   let m = create_marble 0 "red" in
   let expected = "\027[31mo\027[0m" in
   assert_equal expected (draw_marble m)
-    ~msg:"Drawing a red marble should yield the correct ANSI escape sequence"
+    ~msg:"Drawing a red marble should have the correct escape sequence"
 
 let test_draw_blue _ =
   let m = create_marble 0 "blue" in
   let expected = "\027[34mo\027[0m" in
   assert_equal expected (draw_marble m)
-    ~msg:"Drawing a blue marble should yield the correct ANSI escape sequence"
+    ~msg:"Drawing a blue marble should have the correct escape sequence"
 
 let test_draw_green _ =
   let m = create_marble 0 "green" in
   let expected = "\027[32mo\027[0m" in
   assert_equal expected (draw_marble m)
-    ~msg:"Drawing a green marble should yield the correct ANSI escape sequence"
+    ~msg:"Drawing a green marble should have the correct escape sequence"
 
 let test_draw_yellow _ =
   let m = create_marble 0 "yellow" in
   let expected = "\027[33mo\027[0m" in
   assert_equal expected (draw_marble m)
-    ~msg:"Drawing a yellow marble should yield the correct ANSI escape sequence"
+    ~msg:"Drawing a yellow marble should have the correct escape sequence"
 
 let test_invalid_color _ =
   assert_raises (Failure "Unknown color: purple") (fun () ->
@@ -36,7 +36,7 @@ let test_move_forward _ =
   move_forward m;
   let drawing_after = draw_marble m in
   assert_equal drawing_before drawing_after
-    ~msg:"move_forward should not affect the marble drawing output"
+    ~msg:"move_forward should not affect the marble drawing"
 
 let suite =
   "Marble Test Suite"
