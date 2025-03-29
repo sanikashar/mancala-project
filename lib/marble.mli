@@ -5,7 +5,7 @@ type color
 type t
 (** represents a marble.*)
 
-val create_marble : int -> color -> t
+val create_marble : int -> string -> t
 (** [create_marble pos color] creates a new marble with the given [pos] and
     [color].*)
 

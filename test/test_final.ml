@@ -2,7 +2,10 @@ open OUnit2
 open Final
 
 (**[basic_board] is the default 48 marble mancala board*)
-let basic_board = Board.initialize_board 48
+let basic_board = fun () -> Board.initialize_board 48
+
+(**[printer board] prints out the contents of board*)
+let printer board = Board.draw_board
 
 (**[test_skeleton msg expected] abstract making an OUnit test*)
 let test_skeleton msg expected real =
@@ -11,24 +14,53 @@ let test_skeleton msg expected real =
 (**[get_winner msg expected input] tests the functionality of [winner] from
    [Board] on [input]*)
 let get_winner msg expected input =
-  msg >:: fun _ -> assert_equal expected (Board.winner input)
+  let result = Board.winner input in
+  msg >:: fun _ -> assert_equal expected result ~printer:Fun.id
+
+(**[marble_count ]*)
+let marble_count msg expected reality =
+  msg >:: fun _ -> assert_equal expected reality ~printer:string_of_int
 
 (**Tests checking functionality of board*)
-let tests =
-  "test suite"
+let marble_tests =
+  "test suite for marble"
   >::: [
          marble_count
            "A default board made with 48 marbles will have 4 marbles at \
-            position 0"
+            position 1"
            4
-           (Board.marbles_at_pos 0 basic_board);
+           (Board.marbles_at_pos 1 (basic_board ()));
          marble_count
-           "After moving the marbles from any small pit position, that \
-            position will have zero marbles"
+           "A default board made with 48 marbles will have 0 marbles at \
+            position 0"
            0
-           (Board.marbles_at_pos 1 (Board.move_marbles basic_board 1));
-         get_winner "[get_winner] is None is there is no winner yet" None
-           basic_board;
+           (Board.marbles_at_pos 0 (basic_board ()));
+         get_winner "[get_winner] is the empty string is there is no winner yet"
+           "" (basic_board ());
+         (let basic_board = basic_board () in
+          marble_count
+            "After moving the marbles from any small pit position, that \
+             position will have zero marbles"
+            0
+            (Board.move_marbles basic_board 1;
+             Board.marbles_at_pos 1 basic_board));
+         ( "After moving marbles from the default position, the sebsequent \
+            pits will have 5 marbles and any large pits will have 1 marble"
+         >:: fun _ ->
+           let basic_board = basic_board () in
+           assert_equal 5
+             (Board.move_marbles basic_board 12;
+              Board.marbles_at_pos 13 basic_board)
+             ~printer:string_of_int;
+           assert_equal 1
+             (Board.marbles_at_pos 0 basic_board)
+             ~printer:string_of_int;
+           assert_equal 5
+             (Board.marbles_at_pos 1 basic_board)
+             ~printer:string_of_int;
+           assert_equal 5
+             (Board.marbles_at_pos 2 basic_board)
+             ~printer:string_of_int );
          ( "Initializing a board with an amount of marbles that is not a \
             multiple of 12 will throw an exception"
          >:: fun _ ->
@@ -43,5 +75,5 @@ let tests =
              (fun () -> Board.initialize_board (-12)) );
        ]
 
-(**[_] runs the tests made in [tests]. *)
-let _ = run_test_tt_main tests
+(**[_] runs the tests made in [marble_tests]. *)
+let _ = run_test_tt_main marble_tests
