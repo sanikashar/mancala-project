@@ -20,4 +20,4 @@ val draw_board : t -> string
 
 val winner : t -> string
 (**[winner board] is the name of the game's winner. If the game is still in
-   play, [None] is returned. *)
+   play, the empty string is returned. *) 
