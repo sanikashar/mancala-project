@@ -20,7 +20,11 @@ let run_instructions () =
      in your hand. If your final marble falls into your mancala, you \
      immediately get another turn! Then, the players swap."
 
-let run_help () = print_endline "print supported commands + how to play"
+let run_help () =
+  print_endline
+    "To select a pit, enter the index of the pit. For example, to select pit \
+     four, enter '4'.\n\
+     Pits number 0 and 7 are the mancalas, and should not be chosen."
 
 let rec run_loop b i =
   if Board.winner b = "" then
@@ -42,8 +46,20 @@ let rec run_loop b i =
           run_help ();
           return ();
           run_loop b i
-      | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "10" | "11" | "12"
-        ->
+      | "0"
+      | "1"
+      | "2"
+      | "3"
+      | "4"
+      | "5"
+      | "6"
+      | "7"
+      | "8"
+      | "9"
+      | "10"
+      | "11"
+      | "12"
+      | "13" ->
           Board.move_marbles b (int_of_string input);
           run_loop b (i + 1)
       | "exit" -> raise Exit
@@ -89,5 +105,5 @@ let rec run_welcome () =
   | _ -> ()
 
 let () =
-  print_endline "Welcome to Mancala!";
+  print_endline "Welcome to (Professor) Mohan's Mancala Mania!";
   run_welcome ()
