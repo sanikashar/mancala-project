@@ -1,4 +1,3 @@
 (library
- (name final)
- (libraries bag))
+ (name final))
 
