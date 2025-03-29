@@ -10,7 +10,7 @@ val initialize_board : int -> t
 val marbles_at_pos : int -> t -> int
 (**[marbles_at_post board pos] is the number of marbles at [pos] in [board].*)
 
-val move_marbles : t -> int -> t
+val move_marbles : t -> int -> unit
 (**[move_marbles board pos] moves all marbles at [pos]. The marbles are one by
    one dropped into the successors of [pos] until all of them have been
    distributed. Raises [Invalid_arg] if [pos] does not exist on [board]*)
@@ -18,6 +18,6 @@ val move_marbles : t -> int -> t
 val draw_board : t -> string
 (**[draw_board board] is the birdseye view of a mancala board *)
 
-val winner : t -> string option
+val winner : t -> string
 (**[winner board] is the name of the game's winner. If the game is still in
-   play, [None] is returned. *)
+   play, the empty string is returned. *) 

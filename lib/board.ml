@@ -1,9 +1,71 @@
-module IntMap = Map.Make (Int)
+open Marble
+module MancalaBoard = Map.Make (Int)
 
-type t = IntMap
+type pit = { mutable value : int }
 
-let initialize_board marbles = IntMap.empty
-let move_marbles board pos = IntMap.empty
-let rec internal_move position group = ()
-let draw_board board pos = ""
+type t = pit MancalaBoard.t
+(** AF: A value of type [t] represents a board with 12 small pits and 2 large
+    pits that hold a number representing the marbles they hold in a record.
+
+    RI: None *)
+
+let () = Random.self_init ()
+
+let initialize_board marbles =
+  if marbles mod 12 <> 0 || marbles < 12 then
+    invalid_arg "Number of marbles must be a multiple of 12"
+  else
+    let num_per_pit = marbles / 12 in
+    let board =
+      List.fold_left
+        (fun acc key ->
+          let n = if key = 0 || key = 7 then 0 else num_per_pit in
+          MancalaBoard.add key { value = n } acc)
+        MancalaBoard.empty
+        (List.init 14 (fun x -> x))
+    in
+    board
+
+let marbles_at_pos pos (board : t) = (MancalaBoard.find pos board).value
+
+let move_marbles (board : t) pos =
+  if pos > 13 || pos < 0 then invalid_arg "Position does not exist on board"
+  else
+    let num_marbles_to_move = marbles_at_pos pos board in
+    let curr_pit = MancalaBoard.find pos board in
+    curr_pit.value <- 0;
+
+    let rec move position remaining =
+      if remaining > 0 then (
+        let new_pos = if position = 13 then 0 else position + 1 in
+        let next_pit = MancalaBoard.find new_pos board in
+        next_pit.value <- next_pit.value + 1;
+        move new_pos (remaining - 1))
+    in
+    move pos num_marbles_to_move
+
+let random_color () =
+  let choice = Random.int 4 in
+  if choice = 0 then "red"
+  else if choice = 1 then "yellow"
+  else if choice = 2 then "green"
+  else "blue"
+
+let marble_rep num =
+  let rec create_pit num str =
+    match num with
+    | 0 -> str
+    | x ->
+        str
+        ^ Marble.draw_marble (Marble.create_marble 0 (random_color ()))
+        ^ create_pit (num - 1) str
+  in
+  create_pit num ""
+
+let draw_board (board : t) =
+  String.concat "\n"
+    (List.map
+       (fun (key, pit) -> string_of_int key ^ ": " ^ marble_rep pit.value)
+       (MancalaBoard.bindings board))
+
 let winner board = ""
