@@ -1,0 +1,255 @@
+commit 0bf8101207ba565ea8d4b6b46aeaa83626d207c8
+Merge: 6470585 4c599e4
+Author: asc344 <asc344@cornell.edu>
+Date:   Fri Mar 28 23:17:21 2025 -0400
+
+    Merge pull request #3 from lsp75/sanika_branch
+    
+    Sanika branch
+
+commit 4c599e438de56b559c2255f8de6e203c8d12ceb6
+Author: Anika <asc344@cornell.edu>
+Date:   Fri Mar 28 23:16:49 2025 -0400
+
+    Merged main and sanika-branch
+    - Resolved any merge conflicts
+
+commit 59c181a8a97488392dcc991f6facb5b14900ddc8
+Merge: 9a5080d 6470585
+Author: Anika <asc344@cornell.edu>
+Date:   Fri Mar 28 23:15:53 2025 -0400
+
+    Merge branch 'main' of github.coecis.cornell.edu:lsp75/3110-finalproject into sanika_branch
+
+commit 6470585ec4f5b3c6acca0ef16d28858c02992c29
+Merge: e97eb00 590db85
+Author: asc344 <asc344@cornell.edu>
+Date:   Fri Mar 28 23:11:47 2025 -0400
+
+    Merge pull request #2 from lsp75/Board-Compilation-Unit
+    
+    Board compilation unit
+
+commit 590db85873dd41729796f88468d431e88b256da2
+Merge: f2bb2aa e97eb00
+Author: Anika <asc344@cornell.edu>
+Date:   Fri Mar 28 23:09:29 2025 -0400
+
+    Merge branch 'main' of github.coecis.cornell.edu:lsp75/3110-finalproject into Board-Compilation-Unit
+
+commit f2bb2aa19b7d4d4322c3472a2a5b4a3ebe3b91fc
+Author: Anika <asc344@cornell.edu>
+Date:   Fri Mar 28 23:07:55 2025 -0400
+
+    Changed type of Board
+    - Now a record instead of a nested map
+    - Edited Marble to match new signature for creation
+    - Changed Board functions that relied on old type
+
+commit e97eb0035c5196f295571c92f8a60b09d48a52f9
+Merge: 5015da8 224ca67
+Author: lsp75 <lsp75@cornell.edu>
+Date:   Fri Mar 28 16:17:16 2025 -0400
+
+    Merge pull request #1 from lsp75/driver
+    
+    Driver
+
+commit 224ca6714e54f322b9302682086384743e663df6
+Author: Lauren Pothuru <lsp75@cornell.edu>
+Date:   Fri Mar 28 16:12:03 2025 -0400
+
+    Implement driver function:
+    
+    - Check if game has finished and print congrats message if so
+    - Convert all inputs to lowercase
+    - Register prompt to move marbles
+
+commit a968c2fb84a9674e1f54d48f57f4b86c959c3a44
+Merge: e80bb4c 5015da8
+Author: Lauren Pothuru <lsp75@cornell.edu>
+Date:   Fri Mar 28 15:33:31 2025 -0400
+
+    Merge branch 'main' of github.coecis.cornell.edu:lsp75/3110-finalproject into HEAD
+
+commit 5015da86407dfa84bb9a6612a672d8f34cf4e460
+Author: Anika <asc344@cornell.edu>
+Date:   Fri Mar 28 15:26:40 2025 -0400
+
+    Reimplemented type t in Board
+    - Made internal map mutable
+    Split type t into two parts
+    - Changed reference pointers in funcitons in Board
+
+commit e80bb4c345f051efcdefdae89477edd17b2e7b00
+Author: Lauren Pothuru <lsp75@cornell.edu>
+Date:   Fri Mar 28 11:56:25 2025 -0400
+
+    Handle Merge Conflicts:
+    
+    Implement more functionality in Board
+    - Fix bugs in initiazlie_board
+    - Added implementation of [move_marbles] [marbles_at_pos] [draw_board]
+    - Edited Marble so that color can be added by client
+    - Added test cases for Board
+
+commit 047bed0b09792ec0ad74cd2a3122679691cd082c
+Author: Lauren Pothuru <lsp75@cornell.edu>
+Date:   Fri Mar 28 11:24:06 2025 -0400
+
+    Implement basic driver
+    
+    - Start input loop function
+    - Implement instructions function
+    - Implement stub for helper function
+
+commit 8e1d4bc0c8d3af97b012c1d3cc901f21c62d88e7
+Author: Anika <asc344@cornell.edu>
+Date:   Fri Mar 28 11:19:28 2025 -0400
+
+    Fixed Board compilation unit match
+
+commit 9a5080d58d7adae3d08bcfab84e86573467a7692
+Author: Sanika <ss4298@cornell.edu>
+Date:   Fri Mar 28 11:16:12 2025 -0400
+
+    Refined tests
+
+commit 80fd8ec68b2c2be4ed090bfd92e0379f5e754906
+Author: Sanika <ss4298@cornell.edu>
+Date:   Fri Mar 28 11:11:51 2025 -0400
+
+    Initial tests:
+    -Implemented marble test suite
+
+commit 353aee1bc1703e07d4e8fa58dbb1d90863663ffb
+Merge: c104f44 131d59c
+Author: Anika <asc344@cornell.edu>
+Date:   Fri Mar 28 10:40:25 2025 -0400
+
+    Merge branch 'main' of github.coecis.cornell.edu:lsp75/3110-finalproject
+
+commit c104f440a7b3550081f36442cbd3a9f80d89216b
+Author: Anika <asc344@cornell.edu>
+Date:   Fri Mar 28 10:36:02 2025 -0400
+
+    Implement more functionality in Board
+    - Fix bugs in initiazlie_board
+    - Added implementation of [move_marbles] [marbles_at_pos] [draw_board]
+    - Edited Marble so that color can be added by client
+    - Added test cases for Board
+
+commit edcba1f3f8556646f7fa8ab652e1ca535ca00c49
+Author: Sanika <ss4298@cornell.edu>
+Date:   Thu Mar 27 22:52:44 2025 -0400
+
+    Changed publicity of marble
+
+commit 91c1bd5a283ab69e94fb758aca9b974b8be6437e
+Author: Anika <asc344@cornell.edu>
+Date:   Thu Mar 27 16:47:59 2025 -0400
+
+    Implemented [move_marbles]
+    - Created two helper functions for moving a marble: list_ascending and random_order
+    - Added citation
+
+commit 0b1f993cde4bb2c3d12b2dcec1e4e4719429f377
+Merge: 4f1d058 131d59c
+Author: Anika <asc344@cornell.edu>
+Date:   Thu Mar 27 16:32:51 2025 -0400
+
+    Merge remote-tracking branch 'origin/main' into Board-Compilation-Unit
+
+commit 131d59ccae2009705ae48a675bf93b1db0ee53ee
+Author: Sanika <ss4298@cornell.edu>
+Date:   Wed Mar 26 20:52:50 2025 -0400
+
+    Initialized testing:
+    - Added libraries to help with testing.
+
+commit d7a1ba13808108d3a3b930b299d20e3ffea99133
+Author: Sanika <ss4298@cornell.edu>
+Date:   Wed Mar 26 18:20:32 2025 -0400
+
+    Refined marble:
+    -Added mli file
+    -Added RI and AF for all values and functions in marble.ml
+
+commit 70a1f3b9be9c421b5ca4611d50b9ae06cd0dd661
+Author: Sanika <ss4298@cornell.edu>
+Date:   Wed Mar 26 13:43:13 2025 -0400
+
+    Initiate marble:
+    - iniital implementation for the marble module
+
+commit 287b880edaa27ed95c371be13d42e3eeb37c8110
+Author: Anika <asc344@cornell.edu>
+Date:   Wed Mar 26 11:21:32 2025 -0400
+
+    Created board.ml
+    - Added stub functions so other team members can use functions
+
+commit 4f1d0584fa826e528506e92dbef8aaf124a36dec
+Author: Anika <asc344@cornell.edu>
+Date:   Wed Mar 26 11:16:33 2025 -0400
+
+    Started [move_marbles] implementation
+
+commit fe1f0513188240f15ac62da2d341139ec677e7a3
+Author: Anika <asc344@cornell.edu>
+Date:   Tue Mar 25 23:16:25 2025 -0400
+
+    Added board.mli to main
+    - Edited README.md
+
+commit a0f2b924cc558f5a5bf657b35889df88764abd1e
+Author: Anika <asc344@cornell.edu>
+Date:   Tue Mar 25 21:42:31 2025 -0400
+
+    Created Board compilation unit
+    - Implemented Board.mli signatures and specs
+    - Implemented [initialize_board] in Board.ml
+    - Updated README.md to reflect group changes
+    - Created tests that check functionality of [winner] [initialize_board] [move_marbles] and [marbles_at_pos]
+
+commit 6111d859e8a1de793f5702cc6f313db11b9a76d5
+Author: Enaika Kishnani <ek756@cornell.edu>
+Date:   Fri Mar 7 16:24:01 2025 -0500
+
+    Initial commit
+
+commit 48f109d7d0b9ca7eef02a2544b0504b66c261196
+Author: Lauren Pothuru <lsp75@cornell.edu>
+Date:   Fri Mar 7 15:51:00 2025 -0500
+
+    Add lsp75 to README
+
+commit 370c577711f7d0352107af5ca7b5d43845df5294
+Author: Sanika <ss4298@cornell.edu>
+Date:   Fri Mar 7 15:51:18 2025 -0500
+
+    Initial commit
+
+commit a0b1bd2d44db38ac5faee3defd940405e4ee137d
+Author: Anika <asc344@cornell.edu>
+Date:   Fri Mar 7 15:39:26 2025 -0500
+
+    Initial commit
+
+commit ba23df9383da97d7f9674763df8813941f5621ca
+Author: Lauren Pothuru <lsp75@cornell.edu>
+Date:   Fri Mar 7 15:33:15 2025 -0500
+
+    Add format and dune files
+
+commit ada0976bb8878be7b1177823c4003f48f9f2534c
+Author: Lauren Pothuru <lsp75@cornell.edu>
+Date:   Fri Mar 7 15:28:41 2025 -0500
+
+    Initial commit
+
+commit f1e5a79973451fcc9bd011dffb49c72e8ad26093
+Author: lsp75 <lsp75@cornell.edu>
+Date:   Fri Mar 7 15:12:13 2025 -0500
+
+    Initial commit

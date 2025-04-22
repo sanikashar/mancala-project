@@ -27,7 +27,7 @@ let run_help () =
      Pits number 0 and 7 are the mancalas, and should not be chosen."
 
 let rec run_loop b i =
-  if Board.winner b = "" then
+  if Board.winner b = None then
     try
       ANSITerminal.erase Above;
       ANSITerminal.set_cursor 1 1;
@@ -83,7 +83,9 @@ let rec run_loop b i =
           run_loop b i)
   else
     print_endline
-      ("Congratultions Player " ^ Board.winner b ^ ", you are the winner!")
+      ("Congratultions Player "
+      ^ (if Board.winner b = Some 0 then "Player 1" else "Player 2")
+      ^ ", you are the winner!")
 
 let rec run_welcome () =
   print_endline
@@ -93,7 +95,7 @@ let rec run_welcome () =
      or 'help' to learn our commands!";
   match String.lowercase_ascii (read_line ()) with
   | "play" ->
-      let b = Board.initialize_board 24 in
+      let b = Board.initialize_board 48 in
       run_loop b 1;
       run_welcome ()
   | "help" ->
