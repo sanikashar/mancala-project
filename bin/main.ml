@@ -122,8 +122,8 @@ let create_board n =
         print_endline "That is not an approved number of marbles.";
         choose_num ()
   in
-  let _mode = choose_mode in
-  Board.initialize_board (choose_num ())
+  let mode = choose_mode () in
+  Board.initialize_board (choose_num ()) mode
 
 let rec run_welcome () =
   print_endline
