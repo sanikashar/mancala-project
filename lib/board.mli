@@ -1,7 +1,7 @@
 type t
 (**The type of a board*)
 
-val initialize_board : int -> t
+val initialize_board : int -> string -> t
 (**[initialize_board num_marbles] creates the default version of a standard
    mancala board with [num_marbles] marbles distributed evenly between the 12
    small pits. Raises [Invalid_arg] if [marbles] is less than 12 and/or not a

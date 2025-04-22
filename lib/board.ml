@@ -3,7 +3,14 @@ module MancalaBoard = Map.Make (Int)
 
 type pit = { mutable value : int }
 
-type t = pit MancalaBoard.t
+type mode =
+  | Classic
+  | Avalanche
+
+type t = {
+  board : pit MancalaBoard.t;
+  mode : mode;
+}
 (** AF: A value of type [t] represents a board with 12 small pits and 2 large
     pits that hold a number representing the marbles they hold in a record.
 
@@ -11,7 +18,7 @@ type t = pit MancalaBoard.t
 
 let () = Random.self_init ()
 
-let initialize_board marbles =
+let initialize_board marbles mode =
   if marbles mod 12 <> 0 || marbles < 12 then
     invalid_arg "Number of marbles must be a multiple of 12"
   else
@@ -24,21 +31,27 @@ let initialize_board marbles =
         MancalaBoard.empty
         (List.init 14 (fun x -> x))
     in
-    board
+    let m =
+      match mode with
+      | "classic" -> Classic
+      | "avalanche" -> Avalanche
+      | _ -> failwith "Unsupported mode type"
+    in
+    { board; mode = m }
 
-let marbles_at_pos pos (board : t) = (MancalaBoard.find pos board).value
+let marbles_at_pos pos (board : t) = (MancalaBoard.find pos board.board).value
 
 let move_marbles (board : t) pos =
   if pos > 13 || pos < 0 then invalid_arg "Position does not exist on board"
   else
     let num_marbles_to_move = marbles_at_pos pos board in
-    let curr_pit = MancalaBoard.find pos board in
+    let curr_pit = MancalaBoard.find pos board.board in
     curr_pit.value <- 0;
 
     let rec move position remaining =
       if remaining > 0 then (
         let new_pos = if position = 13 then 0 else position + 1 in
-        let next_pit = MancalaBoard.find new_pos board in
+        let next_pit = MancalaBoard.find new_pos board.board in
         next_pit.value <- next_pit.value + 1;
         move new_pos (remaining - 1))
     in
@@ -66,6 +79,6 @@ let draw_board (board : t) =
   String.concat "\n"
     (List.map
        (fun (key, pit) -> string_of_int key ^ ": " ^ marble_rep pit.value)
-       (MancalaBoard.bindings board))
+       (MancalaBoard.bindings board.board))
 
 let winner board = ""
