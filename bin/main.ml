@@ -76,6 +76,7 @@ let rec run_loop b i =
           print_endline
             "You can't move marbles from a mancala pit. Please select another \
              pit.";
+          return ();
           run_loop b i
       | "exit" -> raise Exit
       | _ ->
