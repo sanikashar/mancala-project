@@ -1,3 +1,39 @@
+commit 2d4b6fd2af9169c4c15e4e04727ccf0845b0ad01
+Author: Lauren Pothuru <lsp75@cornell.edu>
+Date:   Fri Mar 28 23:41:08 2025 -0400
+
+    Add Authors and Install files
+
+commit 53a724d45d9d2c7525017a3dece121021a4450c7
+Author: Lauren Pothuru <lsp75@cornell.edu>
+Date:   Fri Mar 28 23:39:44 2025 -0400
+
+    Add Citation
+
+commit 5850d1a847dc64949cbf869d044c7df338f3a942
+Merge: 0bf8101 f749e00
+Author: lsp75 <lsp75@cornell.edu>
+Date:   Fri Mar 28 23:31:39 2025 -0400
+
+    Merge pull request #4 from lsp75/driver
+    
+    Driver
+
+commit f749e001dd763086d196457240b435682fb3fc16
+Author: Lauren Pothuru <lsp75@cornell.edu>
+Date:   Fri Mar 28 23:28:31 2025 -0400
+
+    Adjust Board usage
+    
+    - Update pit indexes
+    - Implement helper function
+
+commit f047d9792390c24efbc03655a1c6100339d65e51
+Author: Lauren Pothuru <lsp75@cornell.edu>
+Date:   Fri Mar 28 23:28:14 2025 -0400
+
+    Remove unnecessary bag library from dune
+
 commit 0bf8101207ba565ea8d4b6b46aeaa83626d207c8
 Merge: 6470585 4c599e4
 Author: asc344 <asc344@cornell.edu>

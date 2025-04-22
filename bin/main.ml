@@ -87,6 +87,46 @@ let rec run_loop b i =
       ^ (if Board.winner b = Some 0 then "Player 1" else "Player 2")
       ^ ", you are the winner!")
 
+let create_board n =
+  print_endline "Board Setup:";
+  let rec choose_mode () =
+    print_endline
+      "Would you like to play Classic or Avalanche mode? Enter [1] for \
+       Classic, [2] for Avalanche, and [i] for more information.";
+    let input = String.lowercase_ascii (read_line ()) in
+    match input with
+    | "1" -> "classic"
+    | "2" -> "avalanche"
+    | "i" ->
+        print_endline
+          "The main difference between Classic (or Capture) and Avalanche mode \
+           lies in the extra turn rule: in Classic, if a move ends in an empty \
+           hole on your side, you capture the opposite hole's stones. In \
+           Avalanche, if a move ends in a hole with stones, you get to move \
+           those stones as well, continuing until you land in an empty hole";
+        choose_mode ()
+    | _ ->
+        print_endline
+          "The provided input is not accepted. Please enter [1] for Classic, \
+           [2] for Avalanche, and [i] for more information.";
+        choose_mode ()
+  in
+  let rec choose_num () =
+    print_endline
+      "How many marbles would you like to play with? Choose [12], [24], or \
+       [48]. ";
+    let input = String.lowercase_ascii (read_line ()) in
+    match input with
+    | "12" -> 12
+    | "24" -> 24
+    | "48" -> 48
+    | _ ->
+        print_endline "That is not an approved number of marbles.";
+        choose_num ()
+  in
+  let _mode = choose_mode in
+  Board.initialize_board (choose_num ())
+
 let rec run_welcome () =
   print_endline
     "\n\n\
@@ -95,7 +135,7 @@ let rec run_welcome () =
      or 'help' to learn our commands!";
   match String.lowercase_ascii (read_line ()) with
   | "play" ->
-      let b = Board.initialize_board 48 in
+      let b = create_board () in
       run_loop b 1;
       run_welcome ()
   | "help" ->
