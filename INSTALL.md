@@ -11,3 +11,4 @@ Then:
 Finally:
 
 [dune exec bin/main.exe] to start the program
+
