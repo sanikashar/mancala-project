@@ -46,18 +46,31 @@ let move_marbles (board : t) pos =
   if pos > 13 || pos < 0 then invalid_arg "Position does not exist on board"
   else if pos = 0 || pos = 7 then invalid_arg "Cannot move marbles from a pit"
   else
-    let num_marbles_to_move = marbles_at_pos pos board in
-    let curr_pit = MancalaBoard.find pos board.board in
-    curr_pit.value <- 0;
+    let move_pos pos =
+      let num_marbles_to_move = marbles_at_pos pos board in
+      let curr_pit = MancalaBoard.find pos board.board in
+      curr_pit.value <- 0;
 
-    let rec move position remaining =
-      if remaining > 0 then (
-        let new_pos = if position = 13 then 0 else position + 1 in
-        let next_pit = MancalaBoard.find new_pos board.board in
-        next_pit.value <- next_pit.value + 1;
-        move new_pos (remaining - 1))
+      let rec move position remaining =
+        if remaining = 0 then position
+        else
+          let new_pos = if position = 13 then 0 else position + 1 in
+          let next_pit = MancalaBoard.find new_pos board.board in
+          next_pit.value <- next_pit.value + 1;
+          move new_pos (remaining - 1)
+      in
+      move pos num_marbles_to_move
     in
-    move pos num_marbles_to_move
+    let rec move_avalanche pos =
+      let final_pos = move_pos pos in
+      let final_pit = MancalaBoard.find final_pos board.board in
+      if final_pit.value > 1 then (
+        final_pit.value <- 0;
+        move_avalanche final_pos)
+    in
+    match board.mode with
+    | Classic -> ignore (move_pos pos)
+    | Avalanche -> move_avalanche pos
 
 let random_color () =
   let choice = Random.int 4 in
@@ -85,4 +98,5 @@ let draw_board (board : t) =
 
 let winner board =
   let p1 = marbles_at_pos 0 board in
-  let p2 = marbles_at_pos 7 board in if p1 + p2 = 48 then if p1 > p2 then Some p1 else Some p2 else None
+  let p2 = marbles_at_pos 7 board in
+  if p1 + p2 = 48 then if p1 > p2 then Some p1 else Some p2 else None
