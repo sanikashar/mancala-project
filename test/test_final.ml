@@ -16,7 +16,7 @@ let test_skeleton msg expected real =
    [Board] on [input]*)
 let get_winner msg expected input =
   let result = Board.winner input in
-  msg >:: fun _ -> assert_equal expected result ~printer:Fun.id
+  msg >:: fun _ -> assert_equal expected result ~printer:(fun x -> match x with |None -> "none" |Some x -> string_of_int x)
 
 (**[marble_count ]*)
 let marble_count msg expected reality =
@@ -36,8 +36,8 @@ let marble_tests =
             position 0"
            0
            (Board.marbles_at_pos 0 (basic_board ()));
-         get_winner "[get_winner] is the empty string is there is no winner yet"
-           "" (basic_board ());
+         get_winner "[get_winner] is None if there is no winner yet"
+           None (basic_board ());
          (let basic_board = basic_board () in
           marble_count
             "After moving the marbles from any small pit position, that \
@@ -74,6 +74,13 @@ let marble_tests =
            assert_raises
              (Invalid_argument "Number of marbles must be a multiple of 12")
              (fun () -> Board.initialize_board (-12)) );
+
+          ( "Moving a marble from a pit raises an exception"
+         >:: fun _ ->
+          let basic_board = basic_board () in
+           assert_raises
+             (Invalid_argument "Cannot move marbles from a pit")
+             (fun () -> Board.move_marbles basic_board 0) );
        ]
 
 (**[_] runs the tests made in [marble_tests]. *)

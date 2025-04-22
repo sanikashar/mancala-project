@@ -18,6 +18,10 @@ val move_marbles : t -> int -> unit
 val draw_board : t -> string
 (**[draw_board board] is the birdseye view of a mancala board *)
 
-val winner : t -> string
-(**[winner board] is the name of the game's winner. If the game is still in
-   play, the empty string is returned. *) 
+val winner : t -> int option
+(**[winner board] is the mancala pit of the game's winner. The game ends when
+   all marbles are in either pit 0 or 7. If the game has not ended and
+   [winner board] is called, [None] is returned. If the game is over, the
+   mancala with more marbles will be returned. For example, if the game ends and
+   the pit at 0 has more marbles than 7, [Some 0] is the result of a call to
+   [winner]. *)

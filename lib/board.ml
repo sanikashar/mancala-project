@@ -16,6 +16,7 @@ type t = {
 
     RI: None *)
 
+(*Program can now use Random*)
 let () = Random.self_init ()
 
 let initialize_board marbles mode =
@@ -43,6 +44,7 @@ let marbles_at_pos pos (board : t) = (MancalaBoard.find pos board.board).value
 
 let move_marbles (board : t) pos =
   if pos > 13 || pos < 0 then invalid_arg "Position does not exist on board"
+  else if pos = 0 || pos = 7 then invalid_arg "Cannot move marbles from a pit"
   else
     let num_marbles_to_move = marbles_at_pos pos board in
     let curr_pit = MancalaBoard.find pos board.board in
@@ -81,4 +83,6 @@ let draw_board (board : t) =
        (fun (key, pit) -> string_of_int key ^ ": " ^ marble_rep pit.value)
        (MancalaBoard.bindings board.board))
 
-let winner board = ""
+let winner board =
+  let p1 = marbles_at_pos 0 board in
+  let p2 = marbles_at_pos 7 board in if p1 + p2 = 48 then if p1 > p2 then Some p1 else Some p2 else None
