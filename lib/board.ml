@@ -72,4 +72,82 @@ let draw_board (board : t) =
 
 let winner board =
   let p1 = marbles_at_pos 0 board in
-  let p2 = marbles_at_pos 7 board in if p1 + p2 = 48 then if p1 > p2 then Some p1 else Some p2 else None
+  let p2 = marbles_at_pos 7 board in
+  if p1 + p2 = 48 then if p1 > p2 then Some p1 else Some p2 else None
+
+let draw (board : t) =
+  (*mancala at 0*)
+  let n = ref (marbles_at_pos 0 board) in
+  print_endline "\t -------------";
+  for x = 0 to 4 do
+    print_string "\t|            |";
+    flush stdout;
+    print_string "\027[9D";
+    (* ESC [ 3 D — cursor left 3 *)
+    let counter = ref 4 in
+    while !n > 0 && !counter > 0 do
+      print_string "o";
+      n := !n - 1;
+      counter := !counter - 1
+    done;
+    flush stdout;
+    print_newline ()
+  done;
+  print_endline "\t -------------";
+
+  (*inner pits*)
+  let p1_pit_index = ref 13 in
+  let p2_pit_index = ref 1 in
+  while !p1_pit_index > 7 && !p2_pit_index < 7 do
+    print_endline ((string_of_int !p2_pit_index) ^ "\t\t " ^ (string_of_int !p1_pit_index));
+    let p1n = ref (marbles_at_pos !p1_pit_index board) in
+    let p2n = ref (marbles_at_pos !p2_pit_index board) in
+      print_endline " -----------\t -----------";
+
+      for j = 0 to 2 do
+        print_string "|            | |            |";
+        flush stdout;
+        print_string "\027[9D";
+        (* ESC [ 3 D — cursor left 3 *)
+        let c1 = ref 4 in
+        while !p1n > 0 && !c1 > 0 do
+          print_string "o";
+          p1n := !p1n - 1;
+          c1 := !c1 - 1
+        done;
+        flush stdout;
+        print_string "\027[19D";
+        (* ESC [ 3 D — cursor left 3 *)
+        let c2 = ref 4 in
+        while !p2n > 0 && !c2 > 0 do
+          print_string "o";
+          p2n := !p2n - 1;
+          c2 := !c2 - 1
+        done;
+        flush stdout;
+        print_newline ();
+        c1 := 4
+      done;
+      print_endline " -----------\t -----------";
+      p1_pit_index := !p1_pit_index - 1;
+      p2_pit_index := !p2_pit_index + 1;
+    done;
+     
+  (*mancala at 7*)
+  let n = ref (marbles_at_pos 7 board) in
+  print_endline "\t -------------";
+  for x = 0 to 4 do
+    print_string "\t|            |";
+    flush stdout;
+    print_string "\027[9D";
+    (* ESC [ 3 D — cursor left 3 *)
+    let counter = ref 4 in
+    while !n > 0 && !counter > 0 do
+      print_string "o";
+      n := !n - 1;
+      counter := !counter - 1
+    done;
+    flush stdout;
+    print_newline ()
+  done;
+  print_endline "\t -------------"

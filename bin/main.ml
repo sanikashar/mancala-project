@@ -33,14 +33,15 @@ let rec run_loop b i =
       ANSITerminal.set_cursor 1 1;
       print_endline ("Current move: " ^ string_of_int i);
       print_endline ("Current player: " ^ string_of_int (((i + 1) mod 2) + 1));
-      print_endline (Board.draw_board b);
+      (* print_endline (Board.draw_board b); *)
+      Board.draw b;
       print_endline
         "Enter your next move, or type 'help', 'instructions', or 'exit'.";
       let input = String.lowercase_ascii (read_line ()) in
       match input with
       | "instructions" ->
           run_instructions ();
-          return ();
+          return (); 
           run_loop b i
       | "help" ->
           run_help ();
