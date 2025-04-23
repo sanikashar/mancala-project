@@ -47,13 +47,11 @@ let rec run_loop b i =
           run_help ();
           return ();
           run_loop b i
-      | "0"
       | "1"
       | "2"
       | "3"
       | "4"
       | "5"
-      | "6"
       | "7"
       | "8"
       | "9"
@@ -61,15 +59,33 @@ let rec run_loop b i =
       | "11"
       | "12"
       | "13" ->
-          Board.move_marbles b (int_of_string input);
-          run_loop b (i + 1)
+          let valid_pit_for_player pit player =
+            match player with
+            | 1 -> pit >= 1 && pit <= 6
+            | 2 -> pit >= 8 && pit <= 13
+            | _ -> false
+          in
+          let pit = int_of_string input in
+          let current_player = ((i + 1) mod 2) + 1 in
+          if not (valid_pit_for_player pit current_player) then (
+            print_endline "Please select a pit from your side of the board.";
+            run_loop b i)
+          else (
+            Board.move_marbles b pit;
+            run_loop b (i + 1))
+      | "6" | "0" ->
+          print_endline
+            "You can't move marbles from a mancala pit. Please select another \
+             pit.";
+          return ();
+          run_loop b i
       | "exit" -> raise Exit
       | _ ->
           print_endline
             "That command is not supported. Type help to see a list of \
              supported commands, or instructions for the game instructions.";
           return ();
-          run_loop b (i + 1)
+          run_loop b i
     with e -> (
       match e with
       | Exit ->
@@ -84,7 +100,7 @@ let rec run_loop b i =
           run_loop b i)
   else
     print_endline
-      ("Congratultions Player "
+      ("Congratulations "
       ^ (if Board.winner b = Some 0 then "Player 1" else "Player 2")
       ^ ", you are the winner!")
 
@@ -125,8 +141,8 @@ let create_board n =
         print_endline "That is not an approved number of marbles.";
         choose_num ()
   in
-  let _mode = choose_mode in
-  Board.initialize_board (choose_num ())
+  let mode = choose_mode () in
+  Board.initialize_board (choose_num ()) mode
 
 let rec run_welcome () =
   print_endline

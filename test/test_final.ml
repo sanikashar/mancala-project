@@ -3,7 +3,7 @@ open Final
 open Marble
 
 (**[basic_board] is the default 48 marble mancala board*)
-let basic_board = fun () -> Board.initialize_board 48
+let basic_board = fun () -> Board.initialize_board 48 "classic"
 
 (**[printer board] prints out the contents of board*)
 let printer board = Board.draw_board
