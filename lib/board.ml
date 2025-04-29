@@ -79,21 +79,13 @@ let random_color () =
   else if choice = 2 then "green"
   else "blue"
 
-let marble_rep num =
-  let rec create_pit num str =
-    match num with
-    | 0 -> str
-    | x ->
-        str
-        ^ Marble.draw_marble (Marble.create_marble 0 (random_color ()))
-        ^ create_pit (num - 1) str
-  in
-  create_pit num ""
+let marble_rep () = Marble.draw_marble (Marble.create_marble 0 (random_color ()))
+        
 
 let draw_board (board : t) =
   String.concat "\n"
     (List.map
-       (fun (key, pit) -> string_of_int key ^ ": " ^ marble_rep pit.value)
+       (fun (key, pit) -> string_of_int key ^ ": " ^ marble_rep ())
        (MancalaBoard.bindings board.board))
 
 let winner board =
@@ -137,7 +129,7 @@ let draw (board : t) =
         (* ESC [ 3 D — cursor left 3 *)
         let c1 = ref 4 in
         while !p1n > 0 && !c1 > 0 do
-          print_string "o";
+          print_string (marble_rep ());
           p1n := !p1n - 1;
           c1 := !c1 - 1
         done;
@@ -146,7 +138,7 @@ let draw (board : t) =
         (* ESC [ 3 D — cursor left 3 *)
         let c2 = ref 4 in
         while !p2n > 0 && !c2 > 0 do
-          print_string "o";
+          print_string (marble_rep ());
           p2n := !p2n - 1;
           c2 := !c2 - 1
         done;

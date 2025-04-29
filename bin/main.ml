@@ -52,7 +52,7 @@ let rec run_loop b i =
       | "3"
       | "4"
       | "5"
-      | "7"
+      | "6"
       | "8"
       | "9"
       | "10"
@@ -73,7 +73,7 @@ let rec run_loop b i =
           else (
             Board.move_marbles b pit;
             run_loop b (i + 1))
-      | "6" | "0" ->
+      | "7" | "0" ->
           print_endline
             "You can't move marbles from a mancala pit. Please select another \
              pit.";
@@ -142,7 +142,7 @@ let create_board n =
         choose_num ()
   in
   let mode = choose_mode () in
-  Board.initialize_board (choose_num ()) mode
+  Board.initialize_board (choose_num ()) mode 
 
 let rec run_welcome () =
   print_endline
