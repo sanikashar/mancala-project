@@ -68,6 +68,7 @@ let rec run_loop b i =
           let current_player = ((i + 1) mod 2) + 1 in
           if not (valid_pit_for_player pit current_player) then (
             print_endline "Please select a pit from your side of the board.";
+            return ();
             run_loop b i)
           else (
             Board.move_marbles b pit;
