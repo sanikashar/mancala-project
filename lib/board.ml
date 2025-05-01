@@ -33,12 +33,17 @@ let initialize_board marbles mode =
     let rec initialize_pit color_index n pit =
       if n = 0 then pit
       else if color_index = 0 then
-        initialize_pit 1 (n - 1) (Marble.create_marble 0 (random_color ()) :: pit)
+        initialize_pit 1 (n - 1)
+          (Marble.create_marble 0 (random_color ()) :: pit)
       else if color_index = 1 then
-        initialize_pit 2 (n - 1) (Marble.create_marble 0 (random_color ()) :: pit)
+        initialize_pit 2 (n - 1)
+          (Marble.create_marble 0 (random_color ()) :: pit)
       else if color_index = 2 then
-        initialize_pit 3 (n - 1) (Marble.create_marble 0 (random_color ()) :: pit)
-      else initialize_pit 0 (n - 1) (Marble.create_marble 0 (random_color ()) :: pit)
+        initialize_pit 3 (n - 1)
+          (Marble.create_marble 0 (random_color ()) :: pit)
+      else
+        initialize_pit 0 (n - 1)
+          (Marble.create_marble 0 (random_color ()) :: pit)
     in
 
     let board =
@@ -81,8 +86,25 @@ let move_marbles (board : t) pos =
           let board_acc' = MancalaBoard.add next_pos updated board_acc in
           move next_pos t board_acc'
     in
-    let final_board = move pos marbles_in_hand new_board in
-    board.board <- final_board
+
+    let get_new_pos pos =
+      let m = marbles_at_pos pos board in
+      if pos + m <= 13 then pos + m else 13 - pos + (m - 1)
+    in
+
+    let rec move_avalanche posi =
+      print_endline "r";
+      if posi = 0 || posi = 7 then ()
+      else if marbles_at_pos posi board > 0 then begin
+        board.board <- move posi marbles_in_hand new_board;
+        move_avalanche (get_new_pos posi)
+      end
+      else ()
+    in
+
+    match board.mode with
+    | Classic -> print_endline "hello"; board.board <- move pos marbles_in_hand new_board
+    | Avalanche -> print_endline "hello"; move_avalanche pos
 
 let marble_rep m = Marble.draw_marble m
 
@@ -179,5 +201,4 @@ let draw (board : t) =
   done;
   print_endline "\t -------------"
 
-
-  let draw_board (b : t )= ""
+let draw_board (b : t) = ""
