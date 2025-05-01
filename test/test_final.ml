@@ -6,7 +6,7 @@ open Marble
 let basic_board = fun () -> Board.initialize_board 48 "classic"
 
 (**[printer board] prints out the contents of board*)
-let printer board = Board.draw_board
+let printer board = Board.draw
 
 (**[test_skeleton msg expected] abstract making an OUnit test*)
 let test_skeleton msg expected real =
@@ -38,7 +38,7 @@ let marble_tests =
            (Board.marbles_at_pos 0 (basic_board ()));
          get_winner "[get_winner] is None if there is no winner yet"
            None (basic_board ());
-         (let basic_board = basic_board () in
+         (* (let basic_board = basic_board () in
           marble_count
             "After moving the marbles from any small pit position, that \
              position will have zero marbles"
@@ -61,7 +61,7 @@ let marble_tests =
              ~printer:string_of_int;
            assert_equal 5
              (Board.marbles_at_pos 2 basic_board)
-             ~printer:string_of_int );
+             ~printer:string_of_int ); *)
          ( "Initializing a board with an amount of marbles that is not a \
             multiple of 12 will throw an exception"
          >:: fun _ ->

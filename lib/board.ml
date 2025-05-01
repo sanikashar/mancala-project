@@ -12,7 +12,7 @@ type t = {
   mode : mode;
 }
 (** AF: A value of type [t] represents a board with 12 small pits and 2 large
-    pits that hold a number representing the marbles they hold in a record.
+    pits. The pits hold marbles and are implemented as a list.
 
     RI: None *)
 
@@ -69,42 +69,53 @@ let initialize_board marbles mode =
 let marbles_at_pos pos (board : t) =
   List.length (MancalaBoard.find pos board.board)
 
+let rec move_helper position marbles_remaining board_acc =
+  print_endline "entered move";
+  match marbles_remaining with
+  | [] -> board_acc
+  | h :: t ->
+      let next_pos = if position = 13 then 0 else position + 1 in
+      let existing = MancalaBoard.find next_pos board_acc in
+      let updated = existing @ [ h ] in
+      let board_acc' = MancalaBoard.add next_pos updated board_acc in
+      move_helper next_pos t board_acc'
+
 (*do mode stuff*)
 let move_marbles (board : t) pos =
+  print_endline "entered move_marbles";
   if pos > 13 || pos < 0 then invalid_arg "Position does not exist on board"
   else if pos = 0 || pos = 7 then invalid_arg "Cannot move marbles from a store"
   else
-    let marbles_in_hand = MancalaBoard.find pos board.board in
-    let new_board = MancalaBoard.add pos [] board.board in
-    let rec move position marbles_remaining board_acc =
-      match marbles_remaining with
-      | [] -> board_acc
-      | h :: t ->
-          let next_pos = if position = 13 then 0 else position + 1 in
-          let existing = MancalaBoard.find next_pos board_acc in
-          let updated = existing @ [ h ] in
-          let board_acc' = MancalaBoard.add next_pos updated board_acc in
-          move next_pos t board_acc'
+    let marbles_list pos b = MancalaBoard.find pos b.board in
+    let new_board pos b = MancalaBoard.add pos [] b.board in
+    let get_new_pos marbles_moved old_pos =
+      print_endline ("marbles to move:" ^ (string_of_int marbles_moved));
+      if old_pos + marbles_moved <= 13 then old_pos + marbles_moved else 13 - old_pos + (marbles_moved - 1)
     in
-
-    let get_new_pos pos =
-      let m = marbles_at_pos pos board in
-      if pos + m <= 13 then pos + m else 13 - pos + (m - 1)
-    in
-
-    let rec move_avalanche posi =
-      print_endline "r";
-      if posi = 0 || posi = 7 then ()
-      else if marbles_at_pos posi board > 0 then begin
-        board.board <- move posi marbles_in_hand new_board;
-        move_avalanche (get_new_pos posi)
-      end
-      else ()
-    in
-
     match board.mode with
-    | Classic -> print_endline "hello"; board.board <- move pos marbles_in_hand new_board
-    | Avalanche -> print_endline "hello"; move_avalanche pos
+    | Classic ->
+        (* board.board <- move pos marbles_in_hand new_board; false *)
+        let p1 = if pos >= 1 && pos <= 6 then true else false in
+        let p2 = if pos >= 1 && pos <= 6 then true else false in    
+        let new_pos = get_new_pos (marbles_at_pos pos board) pos in
+        board.board <- (move_helper pos (marbles_list pos board) (new_board pos board));
+        if p1 && new_pos = 0 || p2 && new_pos = 7 then true else false
+    | Avalanche ->
+        let rec move_avalanche posi =
+          print_endline "entered avalanche";
+          print_endline ("marbles to move:" ^ (string_of_int (marbles_at_pos posi board)));
+          if posi = 0 || posi = 7 then true
+          else if marbles_at_pos posi board > 0 then begin
+            let marbles_moved = marbles_at_pos posi board in
+            print_endline (string_of_int marbles_moved);
+            board.board <- (move_helper posi (marbles_list posi board) (new_board posi board));
+            print_endline "in avalanche";
+            print_endline ( "new pos" ^ (string_of_int (get_new_pos marbles_moved posi)));
+            move_avalanche (get_new_pos marbles_moved posi)
+          end
+          else false
+        in
+        move_avalanche pos
 
 let marble_rep m = Marble.draw_marble m
 
@@ -123,7 +134,6 @@ let draw (board : t) =
         print_string (Marble.draw_marble h);
         marbles := t
   in
-
   (* mancala at 0*)
   let pit = ref (get_pit 0 board) in
   print_endline "\t -------------";

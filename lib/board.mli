@@ -10,11 +10,12 @@ val initialize_board : int -> string -> t
 val marbles_at_pos : int -> t -> int
 (**[marbles_at_post board pos] is the number of marbles at [pos] in [board].*)
 
-val move_marbles : t -> int -> unit
+val move_marbles : t -> int -> bool 
 (**[move_marbles board pos] moves all marbles at [pos]. The marbles are one by
    one dropped into the successors of [pos] until all of them have been
-   distributed. Raises [Invalid_arg] if [pos] does not exist on [board]*)
-      
+   distributed. EDIT SPEC TO REFLECT EXTRA TURN STUFF. Raises [Invalid_arg] if
+   [pos] does not exist on [board]*)
+
 val winner : t -> int option
 (**[winner board] is the mancala pit of the game's winner. The game ends when
    all marbles are in either pit 0 or 7. If the game has not ended and
@@ -23,5 +24,5 @@ val winner : t -> int option
    the pit at 0 has more marbles than 7, [Some 0] is the result of a call to
    [winner]. *)
 
-   val draw : t -> unit
+val draw : t -> unit
 (**[draw board] is the birdseye view of a mancala board *)
