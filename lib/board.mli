@@ -25,3 +25,6 @@ val winner : t -> int option
    mancala with more marbles will be returned. For example, if the game ends and
    the pit at 0 has more marbles than 7, [Some 0] is the result of a call to
    [winner]. *)
+
+   val draw : t -> unit
+   (**idk*)

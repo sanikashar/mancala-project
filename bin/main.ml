@@ -33,14 +33,15 @@ let rec run_loop b i =
       ANSITerminal.set_cursor 1 1;
       print_endline ("Current move: " ^ string_of_int i);
       print_endline ("Current player: " ^ string_of_int (((i + 1) mod 2) + 1));
-      print_endline (Board.draw_board b);
+      (* print_endline (Board.draw_board b); *)
+      Board.draw b;
       print_endline
         "Enter your next move, or type 'help', 'instructions', or 'exit'.";
       let input = String.lowercase_ascii (read_line ()) in
       match input with
       | "instructions" ->
           run_instructions ();
-          return ();
+          return (); 
           run_loop b i
       | "help" ->
           run_help ();
@@ -51,7 +52,7 @@ let rec run_loop b i =
       | "3"
       | "4"
       | "5"
-      | "7"
+      | "6"
       | "8"
       | "9"
       | "10"
@@ -73,7 +74,7 @@ let rec run_loop b i =
           else (
             Board.move_marbles b pit;
             run_loop b (i + 1))
-      | "6" | "0" ->
+      | "7" | "0" ->
           print_endline
             "You can't move marbles from a mancala pit. Please select another \
              pit.";
@@ -142,7 +143,7 @@ let create_board n =
         choose_num ()
   in
   let mode = choose_mode () in
-  Board.initialize_board (choose_num ()) mode
+  Board.initialize_board (choose_num ()) mode 
 
 let rec run_welcome () =
   print_endline
