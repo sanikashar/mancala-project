@@ -68,7 +68,7 @@ let rec run_loop b i =
           let pit = int_of_string input in
           let current_player = ((i + 1) mod 2) + 1 in
           if not (valid_pit_for_player pit current_player) then (
-            print_endline "Please select a pit from your side of the board.";
+            print_endline "It is not your turn. A a pit from the other side board is expected.";
             return ();
             run_loop b i)
           else if Board.move_marbles b pit then run_loop b i
@@ -141,7 +141,7 @@ let create_board n =
         print_endline "That is not an approved number of marbles.";
         choose_num ()
   in
-  let mode = choose_mode () in  
+  let mode = choose_mode () in
   print_endline mode;
 
   Board.initialize_board (choose_num ()) mode
@@ -169,18 +169,7 @@ let () =
   print_endline "Welcome to (Professor) Mohan's Mancala Mania!";
   run_welcome ()
 
-
-
-
- (* open Final
- let () =
- print_endline "Start debugging";
- flush stdout;
- let b = Board.initialize_board 24 "avalanche" in
- print_endline "Board initialized";
- flush stdout;
- let t = 
- Board.move_marbles b 1 in 
- print_endline ("Moved marbles" ^ string_of_bool t);
- flush stdout;
- Board.draw b *)
+(* open Final let () = print_endline "Start debugging"; flush stdout; let b =
+   Board.initialize_board 24 "avalanche" in print_endline "Board initialized";
+   flush stdout; let t = Board.move_marbles b 1 in print_endline ("Moved
+   marbles" ^ string_of_bool t); flush stdout; Board.draw b *)

@@ -70,7 +70,6 @@ let marbles_at_pos pos (board : t) =
   List.length (MancalaBoard.find pos board.board)
 
 let rec move_helper position marbles_remaining board_acc =
-  print_endline "entered move";
   match marbles_remaining with
   | [] -> board_acc
   | h :: t ->
@@ -82,40 +81,43 @@ let rec move_helper position marbles_remaining board_acc =
 
 (*do mode stuff*)
 let move_marbles (board : t) pos =
-  print_endline "entered move_marbles";
   if pos > 13 || pos < 0 then invalid_arg "Position does not exist on board"
   else if pos = 0 || pos = 7 then invalid_arg "Cannot move marbles from a store"
   else
-    let marbles_list pos b = MancalaBoard.find pos b.board in
-    let new_board pos b = MancalaBoard.add pos [] b.board in
+    (*[marbles_list p b] is the list of marbles at [p] in [b]*)
+    let marbles_list p b = MancalaBoard.find p b.board in
+    (*[new_board p b] is [b] with the pit at [p] emptied*)
+    let new_board p b = MancalaBoard.add p [] b.board in
+    (*[get_new_pos marbles_moved old_pos] is the pit index of the last marble to
+      be dropped*)
     let get_new_pos marbles_moved old_pos =
-      print_endline ("marbles to move:" ^ (string_of_int marbles_moved));
-      if old_pos + marbles_moved <= 13 then old_pos + marbles_moved else 13 - old_pos + (marbles_moved - 1)
+      (old_pos + marbles_moved) mod 14
     in
     match board.mode with
     | Classic ->
-        (* board.board <- move pos marbles_in_hand new_board; false *)
         let p1 = if pos >= 1 && pos <= 6 then true else false in
-        let p2 = if pos >= 1 && pos <= 6 then true else false in    
+        let p2 = if pos >= 8 && pos <= 13 then true else false in
         let new_pos = get_new_pos (marbles_at_pos pos board) pos in
-        board.board <- (move_helper pos (marbles_list pos board) (new_board pos board));
-        if p1 && new_pos = 0 || p2 && new_pos = 7 then true else false
+        board.board <-
+          move_helper pos (marbles_list pos board) (new_board pos board);
+        if (p1 && new_pos = 7) || (p2 && new_pos = 0) then true else false
     | Avalanche ->
-        let rec move_avalanche posi =
-          print_endline "entered avalanche";
-          print_endline ("marbles to move:" ^ (string_of_int (marbles_at_pos posi board)));
-          if posi = 0 || posi = 7 then true
-          else if marbles_at_pos posi board > 0 then begin
-            let marbles_moved = marbles_at_pos posi board in
-            print_endline (string_of_int marbles_moved);
-            board.board <- (move_helper posi (marbles_list posi board) (new_board posi board));
-            print_endline "in avalanche";
-            print_endline ( "new pos" ^ (string_of_int (get_new_pos marbles_moved posi)));
-            move_avalanche (get_new_pos marbles_moved posi)
+        let rec move_avalanche p b =
+          let new_pos = get_new_pos (marbles_at_pos p b) p in
+          if new_pos = 0 || new_pos = 7 then begin
+            b.board <- move_helper p (marbles_list p b) (new_board p b);
+            true
           end
-          else false
+          else if marbles_at_pos new_pos b = 0 then begin
+            b.board <- move_helper p (marbles_list p b) (new_board p b);
+            false
+          end
+          else begin
+            b.board <- move_helper p (marbles_list p b) (new_board p b);
+            move_avalanche new_pos b
+          end
         in
-        move_avalanche pos
+        move_avalanche pos board
 
 let marble_rep m = Marble.draw_marble m
 
