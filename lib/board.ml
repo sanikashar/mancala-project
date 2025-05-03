@@ -1,76 +1,27 @@
 open Marble
+
+exception Winner of int
+
 module MancalaBoard = Map.Make (Int)
 
-type pit = { mutable value : int }
+type pit = Marble.t list
 
 type mode =
   | Classic
   | Avalanche
+  | Capture
 
 type t = {
-  board : pit MancalaBoard.t;
+  mutable board : pit MancalaBoard.t;
   mode : mode;
 }
 (** AF: A value of type [t] represents a board with 12 small pits and 2 large
-    pits that hold a number representing the marbles they hold in a record.
+    pits. The pits hold marbles and are implemented as a list.
 
     RI: None *)
 
 (*Program can now use Random*)
 let () = Random.self_init ()
-
-let initialize_board marbles mode =
-  if marbles mod 12 <> 0 || marbles < 12 then
-    invalid_arg "Number of marbles must be a multiple of 12"
-  else
-    let num_per_pit = marbles / 12 in
-    let board =
-      List.fold_left
-        (fun acc key ->
-          let n = if key = 0 || key = 7 then 0 else num_per_pit in
-          MancalaBoard.add key { value = n } acc)
-        MancalaBoard.empty
-        (List.init 14 (fun x -> x))
-    in
-    let m =
-      match mode with
-      | "classic" -> Classic
-      | "avalanche" -> Avalanche
-      | _ -> failwith "Unsupported mode type"
-    in
-    { board; mode = m }
-
-let marbles_at_pos pos (board : t) = (MancalaBoard.find pos board.board).value
-
-let move_marbles (board : t) pos =
-  if pos > 13 || pos < 0 then invalid_arg "Position does not exist on board"
-  else if pos = 0 || pos = 7 then invalid_arg "Cannot move marbles from a pit"
-  else
-    let move_pos pos =
-      let num_marbles_to_move = marbles_at_pos pos board in
-      let curr_pit = MancalaBoard.find pos board.board in
-      curr_pit.value <- 0;
-
-      let rec move position remaining =
-        if remaining = 0 then position
-        else
-          let new_pos = if position = 13 then 0 else position + 1 in
-          let next_pit = MancalaBoard.find new_pos board.board in
-          next_pit.value <- next_pit.value + 1;
-          move new_pos (remaining - 1)
-      in
-      move pos num_marbles_to_move
-    in
-    let rec move_avalanche pos =
-      let final_pos = move_pos pos in
-      let final_pit = MancalaBoard.find final_pos board.board in
-      if final_pit.value > 1 then (
-        final_pit.value <- 0;
-        move_avalanche final_pos)
-    in
-    match board.mode with
-    | Classic -> ignore (move_pos pos)
-    | Avalanche -> move_avalanche pos
 
 let random_color () =
   let choice = Random.int 4 in
@@ -79,23 +30,162 @@ let random_color () =
   else if choice = 2 then "green"
   else "blue"
 
-let marble_rep () = Marble.draw_marble (Marble.create_marble 0 (random_color ()))
-        
+let initialize_board marbles mode =
+  if marbles mod 12 <> 0 || marbles < 12 then
+    invalid_arg "Number of marbles must be a multiple of 12"
+  else
+    let rec initialize_pit color_index n pit =
+      if n = 0 then pit
+      else if color_index = 0 then
+        initialize_pit 1 (n - 1)
+          (Marble.create_marble 0 (random_color ()) :: pit)
+      else if color_index = 1 then
+        initialize_pit 2 (n - 1)
+          (Marble.create_marble 0 (random_color ()) :: pit)
+      else if color_index = 2 then
+        initialize_pit 3 (n - 1)
+          (Marble.create_marble 0 (random_color ()) :: pit)
+      else
+        initialize_pit 0 (n - 1)
+          (Marble.create_marble 0 (random_color ()) :: pit)
+    in
 
-let draw_board (board : t) =
-  String.concat "\n"
-    (List.map
-       (fun (key, pit) -> string_of_int key ^ ": " ^ marble_rep ())
-       (MancalaBoard.bindings board.board))
+    let board =
+      List.fold_left
+        (fun acc key ->
+          let n =
+            if key = 0 || key = 7 then []
+            else initialize_pit 0 (marbles / 12) []
+          in
 
-let winner board =
-  let p1 = marbles_at_pos 0 board in
-  let p2 = marbles_at_pos 7 board in
-  if p1 + p2 = 48 then if p1 > p2 then Some p1 else Some p2 else None
+          MancalaBoard.add key n acc)
+        MancalaBoard.empty
+        (List.init 14 (fun x -> x))
+    in
+    let m =
+      match mode with
+      | "classic" -> Classic
+      | "avalanche" -> Avalanche
+      | "capture" -> Capture
+      | _ -> failwith "Unsupported mode type"
+    in
+    { board; mode = m }
+
+let marbles_at_pos pos (board : t) =
+  List.length (MancalaBoard.find pos board.board)
+
+let tally_marbles board keys =
+  List.fold_left
+    (fun acc key ->
+      match MancalaBoard.find_opt key board.board with
+      | Some marbles -> acc + List.length marbles
+      | None -> acc)
+    0 keys
+
+let rec move_helper position marbles_remaining board_acc player =
+  match marbles_remaining with
+  | [] -> board_acc
+  | h :: t ->
+      let next_pos = if position = 13 then 0 else position + 1 in
+      let player_mancala_check =
+        if next_pos = 7 && player = 2 then 8
+        else if next_pos = 0 && player = 1 then 1
+        else next_pos
+      in
+      let existing = MancalaBoard.find player_mancala_check board_acc in
+      let updated = existing @ [ h ] in
+      let board_acc' =
+        MancalaBoard.add player_mancala_check updated board_acc
+      in
+      move_helper player_mancala_check t board_acc' player
+
+let move_marbles (board : t) pos player =
+  if pos > 13 || pos < 0 then invalid_arg "Position does not exist on board"
+  else if pos = 0 || pos = 7 then invalid_arg "Cannot move marbles from a store"
+  else
+    (*[marbles_list p b] is the list of marbles at [p] in [b]*)
+    let marbles_list p b = MancalaBoard.find p b.board in
+    (*[new_board p b] is [b] with the pit at [p] emptied*)
+    let new_board p b = MancalaBoard.add p [] b.board in
+    (*[get_new_pos marbles_moved old_pos] is the pit index of the last marble to
+      be dropped*)
+    let get_new_pos marbles_moved old_pos = (old_pos + marbles_moved) mod 14 in
+
+    let p1 = if pos >= 1 && pos <= 6 then true else false in
+    let p2 = if pos >= 8 && pos <= 13 then true else false in
+    let new_pos = get_new_pos (marbles_at_pos pos board) pos in
+
+    match board.mode with
+    | Classic ->
+        board.board <-
+          move_helper pos (marbles_list pos board) (new_board pos board) player;
+        if (p1 && new_pos = 7) || (p2 && new_pos = 0) then true else false
+    | Avalanche ->
+        let rec move_avalanche p b =
+          let new_pos = get_new_pos (marbles_at_pos p b) p in
+          if new_pos = 0 || new_pos = 7 then begin
+            b.board <- move_helper p (marbles_list p b) (new_board p b) player;
+            true
+          end
+          else if marbles_at_pos new_pos b = 0 then begin
+            b.board <- move_helper p (marbles_list p b) (new_board p b) player;
+            false
+          end
+          else begin
+            b.board <- move_helper p (marbles_list p b) (new_board p b) player;
+            move_avalanche new_pos b
+          end
+        in
+        move_avalanche pos board
+    | Capture ->
+        board.board <-
+          move_helper pos (marbles_list pos board) (new_board pos board) player;
+        if (p1 && new_pos = 7) || (p2 && new_pos = 0) then true
+        else if
+          p1
+          && (new_pos >= 1 && new_pos <= 6)
+          && marbles_at_pos new_pos board = 1
+          || p2
+             && (new_pos >= 8 && new_pos <= 13)
+             && marbles_at_pos new_pos board = 1
+        then begin
+          let mancala_index = if p1 then 7 else 0 in
+          board.board <-
+            MancalaBoard.add mancala_index
+              (MancalaBoard.find mancala_index board.board
+              @ MancalaBoard.find (14 - new_pos) board.board)
+              board.board;
+          board.board <- MancalaBoard.add (14 - new_pos) [] board.board;
+          false
+        end
+        else false
+
+let marble_rep m = Marble.draw_marble m
+
+let winner board player =
+  if
+    (player = 1 && tally_marbles board [ 1; 2; 3; 4; 5; 6 ] = 0)
+    || (player = 2 && tally_marbles board [ 8; 9; 10; 11; 12; 13 ] = 0)
+  then
+    if
+      tally_marbles board [ 1; 2; 3; 4; 5; 6 ] + marbles_at_pos 7 board
+      > tally_marbles board [ 8; 9; 10; 11; 12; 13 ] + marbles_at_pos 0 board
+    then Some 1
+    else Some 2
+  else None
+
+let get_pit pos board = MancalaBoard.find pos board.board
 
 let draw (board : t) =
-  (*mancala at 0*)
-  let n = ref (marbles_at_pos 0 board) in
+  let draw_row marbles =
+    match !marbles with
+    | [] -> ()
+    | h :: t ->
+        print_string (Marble.draw_marble h);
+        marbles := t
+  in
+  (* mancala at 0*)
+  let pit = ref (get_pit 0 board) in
   print_endline "\t -------------";
   for x = 0 to 4 do
     print_string "\t|            |";
@@ -103,11 +193,12 @@ let draw (board : t) =
     print_string "\027[9D";
     (* ESC [ 3 D — cursor left 3 *)
     let counter = ref 4 in
-    while !n > 0 && !counter > 0 do
-      print_string "o";
-      n := !n - 1;
+
+    while !counter > 0 do
+      draw_row pit;
       counter := !counter - 1
     done;
+
     flush stdout;
     print_newline ()
   done;
@@ -117,42 +208,41 @@ let draw (board : t) =
   let p1_pit_index = ref 13 in
   let p2_pit_index = ref 1 in
   while !p1_pit_index > 7 && !p2_pit_index < 7 do
-    print_endline ((string_of_int !p2_pit_index) ^ "\t\t " ^ (string_of_int !p1_pit_index));
-    let p1n = ref (marbles_at_pos !p1_pit_index board) in
-    let p2n = ref (marbles_at_pos !p2_pit_index board) in
-      print_endline " -----------\t -----------";
+    print_endline
+      (string_of_int !p2_pit_index ^ "\t\t " ^ string_of_int !p1_pit_index);
+    let p1n = ref (get_pit !p1_pit_index board) in
+    let p2n = ref (get_pit !p2_pit_index board) in
+    print_endline " -----------\t -----------";
 
-      for j = 0 to 2 do
-        print_string "|            | |            |";
-        flush stdout;
-        print_string "\027[9D";
-        (* ESC [ 3 D — cursor left 3 *)
-        let c1 = ref 4 in
-        while !p1n > 0 && !c1 > 0 do
-          print_string (marble_rep ());
-          p1n := !p1n - 1;
-          c1 := !c1 - 1
-        done;
-        flush stdout;
-        print_string "\027[19D";
-        (* ESC [ 3 D — cursor left 3 *)
-        let c2 = ref 4 in
-        while !p2n > 0 && !c2 > 0 do
-          print_string (marble_rep ());
-          p2n := !p2n - 1;
-          c2 := !c2 - 1
-        done;
-        flush stdout;
-        print_newline ();
-        c1 := 4
+    for j = 0 to 2 do
+      print_string "|            | |            |";
+      flush stdout;
+      print_string "\027[9D";
+      (* ESC [ 3 D — cursor left 3 *)
+      let c1 = ref 4 in
+      while !c1 > 0 do
+        draw_row p1n;
+        c1 := !c1 - 1
       done;
-      print_endline " -----------\t -----------";
-      p1_pit_index := !p1_pit_index - 1;
-      p2_pit_index := !p2_pit_index + 1;
+      flush stdout;
+      print_string "\027[19D";
+      (* ESC [ 3 D — cursor left 3 *)
+      let c2 = ref 4 in
+      while !c2 > 0 do
+        draw_row p2n;
+        c2 := !c2 - 1
+      done;
+      flush stdout;
+      print_newline ();
+      c1 := 4
     done;
-     
+    print_endline " -----------\t -----------";
+    p1_pit_index := !p1_pit_index - 1;
+    p2_pit_index := !p2_pit_index + 1
+  done;
+
   (*mancala at 7*)
-  let n = ref (marbles_at_pos 7 board) in
+  let pit = ref (get_pit 7 board) in
   print_endline "\t -------------";
   for x = 0 to 4 do
     print_string "\t|            |";
@@ -160,12 +250,15 @@ let draw (board : t) =
     print_string "\027[9D";
     (* ESC [ 3 D — cursor left 3 *)
     let counter = ref 4 in
-    while !n > 0 && !counter > 0 do
-      print_string "o";
-      n := !n - 1;
+
+    while !counter > 0 do
+      draw_row pit;
       counter := !counter - 1
     done;
+
     flush stdout;
     print_newline ()
   done;
   print_endline "\t -------------"
+
+let draw_board (b : t) = ""
