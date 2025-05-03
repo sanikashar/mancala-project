@@ -6,6 +6,7 @@ type pit = Marble.t list
 type mode =
   | Classic
   | Avalanche
+  | Capture
 
 type t = {
   mutable board : pit MancalaBoard.t;
@@ -62,6 +63,7 @@ let initialize_board marbles mode =
       match mode with
       | "classic" -> Classic
       | "avalanche" -> Avalanche
+      | "capture" -> Capture
       | _ -> failwith "Unsupported mode type"
     in
     { board; mode = m }
@@ -79,7 +81,6 @@ let rec move_helper position marbles_remaining board_acc =
       let board_acc' = MancalaBoard.add next_pos updated board_acc in
       move_helper next_pos t board_acc'
 
-(*do mode stuff*)
 let move_marbles (board : t) pos =
   if pos > 13 || pos < 0 then invalid_arg "Position does not exist on board"
   else if pos = 0 || pos = 7 then invalid_arg "Cannot move marbles from a store"
@@ -90,14 +91,14 @@ let move_marbles (board : t) pos =
     let new_board p b = MancalaBoard.add p [] b.board in
     (*[get_new_pos marbles_moved old_pos] is the pit index of the last marble to
       be dropped*)
-    let get_new_pos marbles_moved old_pos =
-      (old_pos + marbles_moved) mod 14
-    in
+    let get_new_pos marbles_moved old_pos = (old_pos + marbles_moved) mod 14 in
+
+    let p1 = if pos >= 1 && pos <= 6 then true else false in
+    let p2 = if pos >= 8 && pos <= 13 then true else false in
+    let new_pos = get_new_pos (marbles_at_pos pos board) pos in
+
     match board.mode with
     | Classic ->
-        let p1 = if pos >= 1 && pos <= 6 then true else false in
-        let p2 = if pos >= 8 && pos <= 13 then true else false in
-        let new_pos = get_new_pos (marbles_at_pos pos board) pos in
         board.board <-
           move_helper pos (marbles_list pos board) (new_board pos board);
         if (p1 && new_pos = 7) || (p2 && new_pos = 0) then true else false
@@ -118,6 +119,27 @@ let move_marbles (board : t) pos =
           end
         in
         move_avalanche pos board
+    | Capture ->
+        board.board <-
+          move_helper pos (marbles_list pos board) (new_board pos board);
+        if (p1 && new_pos = 7) || (p2 && new_pos = 0) then true
+        else if
+          (p1
+          && (new_pos >= 1 && new_pos <= 6)
+          && marbles_at_pos new_pos board = 1) ||  (p2
+          && (new_pos >= 8 && new_pos <= 13)
+          && marbles_at_pos new_pos board = 1)
+        then begin
+          let mancala_index = if p1 then 7 else 0 in
+          board.board <-
+            MancalaBoard.add mancala_index
+              (MancalaBoard.find mancala_index board.board
+              @ MancalaBoard.find (14 - new_pos) board.board)
+              board.board;
+            board.board <- MancalaBoard.add (14-new_pos) [] board.board;
+          false
+        end
+        else false
 
 let marble_rep m = Marble.draw_marble m
 

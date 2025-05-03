@@ -68,7 +68,9 @@ let rec run_loop b i =
           let pit = int_of_string input in
           let current_player = ((i + 1) mod 2) + 1 in
           if not (valid_pit_for_player pit current_player) then (
-            print_endline "It is not your turn. A a pit from the other side board is expected.";
+            print_endline
+              "It is not your turn. A a pit from the other side board is \
+               expected.";
             return ();
             run_loop b i)
           else if Board.move_marbles b pit then run_loop b i
@@ -109,18 +111,29 @@ let create_board n =
   let rec choose_mode () =
     print_endline
       "Would you like to play Classic or Avalanche mode? Enter [1] for \
-       Classic, [2] for Avalanche, and [i] for more information.";
+       Classic, [2] for Avalanche, [3] for Capture, and [i] for more \
+       information.";
     let input = String.lowercase_ascii (read_line ()) in
     match input with
     | "1" -> "classic"
     | "2" -> "avalanche"
+    | "3" -> "capture"
     | "i" ->
-        print_endline
-          "The main difference between Classic (or Capture) and Avalanche mode \
-           lies in the extra turn rule: in Classic, if a move ends in an empty \
-           hole on your side, you capture the opposite hole's stones. In \
-           Avalanche, if a move ends in a hole with stones, you get to move \
-           those stones as well, continuing until you land in an empty hole";
+        print_endline 
+          "\nClassic Mode:\n\
+           You get an extra turn only if your last marble lands in your own \
+           Mancala. You may only move marbles from your own pits.\n\n\
+           Avalanche Mode:\n\
+           You continue playing as long as your last marble lands in a \
+           non-empty pit—this includes pits on your opponent's side. If your \
+           last marble lands in a Mancala containing multiple marbles, you \
+           must choose another pit from your own side and keep playing, \
+           following the same avalanche rule.\n\n\
+           Capture Mode:\n\
+           If your last marble lands in your Mancala, you get an extra turn. \
+           If it lands in an empty pit on your side, you capture all marbles \
+           directly opposite that pit. The captured marbles, along with your \
+           last marble, are added to your Mancala.\n\n";
         choose_mode ()
     | _ ->
         print_endline
@@ -142,8 +155,6 @@ let create_board n =
         choose_num ()
   in
   let mode = choose_mode () in
-  print_endline mode;
-
   Board.initialize_board (choose_num ()) mode
 
 let rec run_welcome () =
