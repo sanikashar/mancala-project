@@ -1,4 +1,7 @@
 open Marble
+
+exception Winner of int
+
 module MancalaBoard = Map.Make (Int)
 
 type pit = Marble.t list
@@ -71,17 +74,32 @@ let initialize_board marbles mode =
 let marbles_at_pos pos (board : t) =
   List.length (MancalaBoard.find pos board.board)
 
-let rec move_helper position marbles_remaining board_acc =
+let tally_marbles board keys =
+  List.fold_left
+    (fun acc key ->
+      match MancalaBoard.find_opt key board.board with
+      | Some marbles -> acc + List.length marbles
+      | None -> acc)
+    0 keys
+
+let rec move_helper position marbles_remaining board_acc player =
   match marbles_remaining with
   | [] -> board_acc
   | h :: t ->
       let next_pos = if position = 13 then 0 else position + 1 in
-      let existing = MancalaBoard.find next_pos board_acc in
+      let player_mancala_check =
+        if next_pos = 7 && player = 2 then 8
+        else if next_pos = 0 && player = 1 then 1
+        else next_pos
+      in
+      let existing = MancalaBoard.find player_mancala_check board_acc in
       let updated = existing @ [ h ] in
-      let board_acc' = MancalaBoard.add next_pos updated board_acc in
-      move_helper next_pos t board_acc'
+      let board_acc' =
+        MancalaBoard.add player_mancala_check updated board_acc
+      in
+      move_helper player_mancala_check t board_acc' player
 
-let move_marbles (board : t) pos =
+let move_marbles (board : t) pos player =
   if pos > 13 || pos < 0 then invalid_arg "Position does not exist on board"
   else if pos = 0 || pos = 7 then invalid_arg "Cannot move marbles from a store"
   else
@@ -100,35 +118,36 @@ let move_marbles (board : t) pos =
     match board.mode with
     | Classic ->
         board.board <-
-          move_helper pos (marbles_list pos board) (new_board pos board);
+          move_helper pos (marbles_list pos board) (new_board pos board) player;
         if (p1 && new_pos = 7) || (p2 && new_pos = 0) then true else false
     | Avalanche ->
         let rec move_avalanche p b =
           let new_pos = get_new_pos (marbles_at_pos p b) p in
           if new_pos = 0 || new_pos = 7 then begin
-            b.board <- move_helper p (marbles_list p b) (new_board p b);
+            b.board <- move_helper p (marbles_list p b) (new_board p b) player;
             true
           end
           else if marbles_at_pos new_pos b = 0 then begin
-            b.board <- move_helper p (marbles_list p b) (new_board p b);
+            b.board <- move_helper p (marbles_list p b) (new_board p b) player;
             false
           end
           else begin
-            b.board <- move_helper p (marbles_list p b) (new_board p b);
+            b.board <- move_helper p (marbles_list p b) (new_board p b) player;
             move_avalanche new_pos b
           end
         in
         move_avalanche pos board
     | Capture ->
         board.board <-
-          move_helper pos (marbles_list pos board) (new_board pos board);
+          move_helper pos (marbles_list pos board) (new_board pos board) player;
         if (p1 && new_pos = 7) || (p2 && new_pos = 0) then true
         else if
-          (p1
+          p1
           && (new_pos >= 1 && new_pos <= 6)
-          && marbles_at_pos new_pos board = 1) ||  (p2
-          && (new_pos >= 8 && new_pos <= 13)
-          && marbles_at_pos new_pos board = 1)
+          && marbles_at_pos new_pos board = 1
+          || p2
+             && (new_pos >= 8 && new_pos <= 13)
+             && marbles_at_pos new_pos board = 1
         then begin
           let mancala_index = if p1 then 7 else 0 in
           board.board <-
@@ -136,17 +155,24 @@ let move_marbles (board : t) pos =
               (MancalaBoard.find mancala_index board.board
               @ MancalaBoard.find (14 - new_pos) board.board)
               board.board;
-            board.board <- MancalaBoard.add (14-new_pos) [] board.board;
+          board.board <- MancalaBoard.add (14 - new_pos) [] board.board;
           false
         end
         else false
 
 let marble_rep m = Marble.draw_marble m
 
-let winner board =
-  let p1 = marbles_at_pos 0 board in
-  let p2 = marbles_at_pos 7 board in
-  if p1 + p2 = 48 then if p1 > p2 then Some p1 else Some p2 else None
+let winner board player =
+  if
+    (player = 1 && tally_marbles board [ 1; 2; 3; 4; 5; 6 ] = 0)
+    || (player = 2 && tally_marbles board [ 8; 9; 10; 11; 12; 13 ] = 0)
+  then
+    if
+      tally_marbles board [ 1; 2; 3; 4; 5; 6 ] + marbles_at_pos 7 board
+      > tally_marbles board [ 8; 9; 10; 11; 12; 13 ] + marbles_at_pos 0 board
+    then Some 1
+    else Some 2
+  else None
 
 let get_pit pos board = MancalaBoard.find pos board.board
 

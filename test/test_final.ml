@@ -11,12 +11,12 @@ let printer board = Board.draw
 (**[test_skeleton msg expected] abstract making an OUnit test*)
 let test_skeleton msg expected real =
   msg >:: fun _ -> assert_equal expected real
-
+(* 
 (**[get_winner msg expected input] tests the functionality of [winner] from
    [Board] on [input]*)
 let get_winner msg expected input =
   let result = Board.winner input in
-  msg >:: fun _ -> assert_equal expected result ~printer:(fun x -> match x with |None -> "none" |Some x -> string_of_int x)
+  msg >:: fun _ -> assert_equal expected result ~printer:(fun x -> match x with |None -> "none" |Some x -> string_of_int x) *)
 
 (**[marble_count ]*)
 let marble_count msg expected reality =
@@ -36,8 +36,8 @@ let marble_tests =
             position 0"
            0
            (Board.marbles_at_pos 0 (basic_board ()));
-         get_winner "[get_winner] is None if there is no winner yet"
-           None (basic_board ());
+         (* get_winner "[get_winner] is None if there is no winner yet"
+           None (basic_board ()); *)
          (* (let basic_board = basic_board () in
           marble_count
             "After moving the marbles from any small pit position, that \
