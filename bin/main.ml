@@ -9,16 +9,20 @@ let rec return () =
 
 let run_instructions () =
   print_endline
-    "Instructions:\n\
+    "\n\
+     Instructions:\n\n\
      Setup and terminology- A pit is a 'hole' on the board that can store \
-     marbles. A mancala is the final pit on either side of the board.\n\
-     Rules- The aim of the game is to move all marbles from the pits to the \
-     mancalas. The user with more marbles in their mancala at the end is the \
-     winner!\n\
+     marbles. A mancala is the final pit on either side of the board. Once a \
+     marble enters a mancala, it cannot be moved. Each player has their own \
+     mancala. \n\n\
+     Rules- The aim of the game is to move as many marbles as possible from \
+     the pits to one's mancalas. Once there are no more marble to move in \
+     normal pits, the marbles in the mancalas will be tallied. The user with \
+     more marbles is the winner!\n\n\
      Steps- Select a pit containing marbles. Then, for every marble in that \
      pit, you will drop one into the subsequent pits, until there are no more \
-     in your hand. If your final marble falls into your mancala, you \
-     immediately get another turn! Then, the players swap."
+     in your hand. Skip your opponent's mancala. More information about \
+     different modes of game play will be provided later."
 
 let run_help () =
   print_endline
@@ -33,7 +37,6 @@ let rec run_loop b i =
       ANSITerminal.set_cursor 1 1;
       print_endline ("Current move: " ^ string_of_int i);
       print_endline ("Current player: " ^ string_of_int (((i + 1) mod 2) + 1));
-      (* print_endline (Board.draw_board b); *)
       Board.draw b;
       print_endline
         "Enter your next move, or type 'help', 'instructions', or 'exit'.";
@@ -119,8 +122,9 @@ let create_board n =
     | "2" -> "avalanche"
     | "3" -> "capture"
     | "i" ->
-        print_endline 
-          "\nClassic Mode:\n\
+        print_endline
+          "\n\
+           Classic Mode:\n\
            You get an extra turn only if your last marble lands in your own \
            Mancala. You may only move marbles from your own pits.\n\n\
            Avalanche Mode:\n\
@@ -135,6 +139,9 @@ let create_board n =
            directly opposite that pit. The captured marbles, along with your \
            last marble, are added to your Mancala.\n\n";
         choose_mode ()
+    | "exit" ->
+        print_endline "Exiting now.";
+        exit 0
     | _ ->
         print_endline
           "The provided input is not accepted. Please enter [1] for Classic, \
@@ -150,6 +157,9 @@ let create_board n =
     | "12" -> 12
     | "24" -> 24
     | "48" -> 48
+    | "exit" ->
+        print_endline "Exiting now.";
+        exit 0
     | _ ->
         print_endline "That is not an approved number of marbles.";
         choose_num ()
@@ -162,7 +172,8 @@ let rec run_welcome () =
     "\n\n\
      Would you like to play now, or familiarize yourself with our commands?\n\n\
      Type 'play' to start a game, 'instructions' to learn how to play mancala, \
-     or 'help' to learn our commands!";
+     or 'help' to learn our commands! Type 'exit' at any point to stop the \
+     game";
   match String.lowercase_ascii (read_line ()) with
   | "play" ->
       let b = create_board () in
@@ -174,13 +185,13 @@ let rec run_welcome () =
   | "instructions" ->
       run_instructions ();
       run_welcome ()
-  | _ -> ()
+  | "exit" ->
+      print_endline "Exiting now.";
+      exit 0
+  | _ ->
+      print_endline "We did not recognize that command. Running welcome again.";
+      run_welcome ()
 
 let () =
   print_endline "Welcome to (Professor) Mohan's Mancala Mania!";
   run_welcome ()
-
-(* open Final let () = print_endline "Start debugging"; flush stdout; let b =
-   Board.initialize_board 24 "avalanche" in print_endline "Board initialized";
-   flush stdout; let t = Board.move_marbles b 1 in print_endline ("Moved
-   marbles" ^ string_of_bool t); flush stdout; Board.draw b *)
