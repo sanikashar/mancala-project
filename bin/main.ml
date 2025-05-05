@@ -33,75 +33,79 @@ let run_help () =
 let rec run_loop b i =
   match Board.winner b (((i + 1) mod 2) + 1) with
   | None -> begin
-      let () = try
-        ANSITerminal.erase Above;
-        ANSITerminal.set_cursor 1 1;
-        print_endline ("Current move: " ^ string_of_int i);
-        print_endline ("Current player: " ^ string_of_int (((i + 1) mod 2) + 1));
-        Board.draw b;
-        print_endline
-          "Enter your next move, or type 'help', 'instructions', or 'exit'.";
-        let input = String.lowercase_ascii (read_line ()) in
-        match input with
-        | "instructions" ->
-            run_instructions ();
-            return ();
-            run_loop b i
-        | "help" ->
-            run_help ();
-            return ();
-            run_loop b i
-        | "1"
-        | "2"
-        | "3"
-        | "4"
-        | "5"
-        | "6"
-        | "8"
-        | "9"
-        | "10"
-        | "11"
-        | "12"
-        | "13" ->
-            let valid_pit_for_player pit player =
-              match player with
-              | 1 -> pit >= 1 && pit <= 6
-              | 2 -> pit >= 8 && pit <= 13
-              | _ -> false
-            in
-            let pit = int_of_string input in
-            let current_player = ((i + 1) mod 2) + 1 in
-            if not (valid_pit_for_player pit current_player) then (
+      let () =
+        try
+          ANSITerminal.erase Above;
+          ANSITerminal.set_cursor 1 1;
+          print_endline ("Current move: " ^ string_of_int i);
+          print_endline
+            ("Current player: " ^ string_of_int (((i + 1) mod 2) + 1));
+          Board.draw b;
+          print_endline
+            "Enter your next move, or type 'help', 'instructions', or 'exit'.";
+          let input = String.lowercase_ascii (read_line ()) in
+          match input with
+          | "instructions" ->
+              run_instructions ();
+              return ();
+              run_loop b i
+          | "help" ->
+              run_help ();
+              return ();
+              run_loop b i
+          | "1"
+          | "2"
+          | "3"
+          | "4"
+          | "5"
+          | "6"
+          | "8"
+          | "9"
+          | "10"
+          | "11"
+          | "12"
+          | "13" ->
+              let valid_pit_for_player pit player =
+                match player with
+                | 1 -> pit >= 1 && pit <= 6
+                | 2 -> pit >= 8 && pit <= 13
+                | _ -> false
+              in
+              let pit = int_of_string input in
+              let current_player = ((i + 1) mod 2) + 1 in
+              if not (valid_pit_for_player pit current_player) then (
+                print_endline
+                  "It is not your turn. A a pit from the other side board is \
+                   expected.";
+                return ();
+                run_loop b i)
+              else if Board.move_marbles b pit current_player then run_loop b i
+              else run_loop b (i + 1)
+          | "7" | "0" ->
               print_endline
-                "It is not your turn. A a pit from the other side board is \
-                 expected.";
+                "You can't move marbles from a mancala pit. Please select \
+                 another pit.";
+              return ();
+              run_loop b i
+          | "exit" -> raise Exit
+          | _ ->
+              print_endline
+                "That command is not supported. Type help to see a list of \
+                 supported commands, or instructions for the game \
+                 instructions.";
+              return ();
+              run_loop b i
+        with e -> (
+          match e with
+          | Exit ->
+              print_endline "Exiting now.";
+              exit 0
+          | _ ->
+              print_endline "An error occurred.";
               return ();
               run_loop b i)
-            else if Board.move_marbles b pit current_player then run_loop b i
-            else run_loop b (i + 1)
-        | "7" | "0" ->
-            print_endline
-              "You can't move marbles from a mancala pit. Please select \
-               another pit.";
-            return ();
-            run_loop b i
-        | "exit" -> raise Exit
-        | _ ->
-            print_endline
-              "That command is not supported. Type help to see a list of \
-               supported commands, or instructions for the game instructions.";
-            return ();
-            run_loop b i
-      with e -> (
-        match e with
-        | Exit ->
-            print_endline "Exiting now.";
-            exit 0
-        | _ ->
-            print_endline "An error occurred.";
-            return ();
-            run_loop b i)
-        in ()
+      in
+      ()
     end
   | Some player_num ->
       ANSITerminal.erase Above;
