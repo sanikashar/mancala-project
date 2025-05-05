@@ -41,7 +41,7 @@ let rec run_loop b i =
       match input with
       | "instructions" ->
           run_instructions ();
-          return (); 
+          return ();
           run_loop b i
       | "help" ->
           run_help ();
@@ -143,7 +143,7 @@ let create_board n =
         choose_num ()
   in
   let mode = choose_mode () in
-  Board.initialize_board (choose_num ()) mode 
+  Board.initialize_board (choose_num ()) mode
 
 let rec run_welcome () =
   print_endline
