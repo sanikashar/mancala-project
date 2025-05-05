@@ -9,16 +9,20 @@ let rec return () =
 
 let run_instructions () =
   print_endline
-    "Instructions:\n\
+    "\n\
+     Instructions:\n\n\
      Setup and terminology- A pit is a 'hole' on the board that can store \
-     marbles. A mancala is the final pit on either side of the board.\n\
-     Rules- The aim of the game is to move all marbles from the pits to the \
-     mancalas. The user with more marbles in their mancala at the end is the \
-     winner!\n\
+     marbles. A mancala is the final pit on either side of the board. Once a \
+     marble enters a mancala, it cannot be moved. Each player has their own \
+     mancala. \n\n\
+     Rules- The aim of the game is to move as many marbles as possible from \
+     the pits to one's mancalas. Once there are no more marble to move in \
+     normal pits, the marbles in the mancalas will be tallied. The user with \
+     more marbles is the winner!\n\n\
      Steps- Select a pit containing marbles. Then, for every marble in that \
      pit, you will drop one into the subsequent pits, until there are no more \
-     in your hand. If your final marble falls into your mancala, you \
-     immediately get another turn! Then, the players swap."
+     in your hand. Skip your opponent's mancala. More information about \
+     different modes of game play will be provided later."
 
 let run_help () =
   print_endline
@@ -27,102 +31,118 @@ let run_help () =
      Pits number 0 and 7 are the mancalas, and should not be chosen."
 
 let rec run_loop b i =
-  if Board.winner b = None then
-    try
-      ANSITerminal.erase Above;
-      ANSITerminal.set_cursor 1 1;
-      print_endline ("Current move: " ^ string_of_int i);
-      print_endline ("Current player: " ^ string_of_int (((i + 1) mod 2) + 1));
-      (* print_endline (Board.draw_board b); *)
-      Board.draw b;
-      print_endline
-        "Enter your next move, or type 'help', 'instructions', or 'exit'.";
-      let input = String.lowercase_ascii (read_line ()) in
-      match input with
-      | "instructions" ->
-          run_instructions ();
-          return ();
-          run_loop b i
-      | "help" ->
-          run_help ();
-          return ();
-          run_loop b i
-      | "1"
-      | "2"
-      | "3"
-      | "4"
-      | "5"
-      | "6"
-      | "8"
-      | "9"
-      | "10"
-      | "11"
-      | "12"
-      | "13" ->
-          let valid_pit_for_player pit player =
-            match player with
-            | 1 -> pit >= 1 && pit <= 6
-            | 2 -> pit >= 8 && pit <= 13
-            | _ -> false
-          in
-          let pit = int_of_string input in
-          let current_player = ((i + 1) mod 2) + 1 in
-          if not (valid_pit_for_player pit current_player) then (
-            print_endline "Please select a pit from your side of the board.";
+  match Board.winner b (((i + 1) mod 2) + 1) with
+  | None -> begin
+      let () = try
+        ANSITerminal.erase Above;
+        ANSITerminal.set_cursor 1 1;
+        print_endline ("Current move: " ^ string_of_int i);
+        print_endline ("Current player: " ^ string_of_int (((i + 1) mod 2) + 1));
+        Board.draw b;
+        print_endline
+          "Enter your next move, or type 'help', 'instructions', or 'exit'.";
+        let input = String.lowercase_ascii (read_line ()) in
+        match input with
+        | "instructions" ->
+            run_instructions ();
+            return ();
+            run_loop b i
+        | "help" ->
+            run_help ();
+            return ();
+            run_loop b i
+        | "1"
+        | "2"
+        | "3"
+        | "4"
+        | "5"
+        | "6"
+        | "8"
+        | "9"
+        | "10"
+        | "11"
+        | "12"
+        | "13" ->
+            let valid_pit_for_player pit player =
+              match player with
+              | 1 -> pit >= 1 && pit <= 6
+              | 2 -> pit >= 8 && pit <= 13
+              | _ -> false
+            in
+            let pit = int_of_string input in
+            let current_player = ((i + 1) mod 2) + 1 in
+            if not (valid_pit_for_player pit current_player) then (
+              print_endline
+                "It is not your turn. A a pit from the other side board is \
+                 expected.";
+              return ();
+              run_loop b i)
+            else if Board.move_marbles b pit current_player then run_loop b i
+            else run_loop b (i + 1)
+        | "7" | "0" ->
+            print_endline
+              "You can't move marbles from a mancala pit. Please select \
+               another pit.";
+            return ();
+            run_loop b i
+        | "exit" -> raise Exit
+        | _ ->
+            print_endline
+              "That command is not supported. Type help to see a list of \
+               supported commands, or instructions for the game instructions.";
+            return ();
+            run_loop b i
+      with e -> (
+        match e with
+        | Exit ->
+            print_endline "Exiting now.";
+            exit 0
+        | _ ->
+            print_endline "An error occurred.";
             return ();
             run_loop b i)
-          else (
-            Board.move_marbles b pit;
-            run_loop b (i + 1))
-      | "7" | "0" ->
-          print_endline
-            "You can't move marbles from a mancala pit. Please select another \
-             pit.";
-          return ();
-          run_loop b i
-      | "exit" -> raise Exit
-      | _ ->
-          print_endline
-            "That command is not supported. Type help to see a list of \
-             supported commands, or instructions for the game instructions.";
-          return ();
-          run_loop b i
-    with e -> (
-      match e with
-      | Exit ->
-          print_endline "Exiting now.";
-          exit 0
-      (* | Failure -> print_endline "Please ensure you type only the number of
-         the pit you select when \ choosing your move.\n\ Ex: '4' to select pit
-         four."; run_loop b i *)
-      | _ ->
-          print_endline "An error occurred.";
-          return ();
-          run_loop b i)
-  else
-    print_endline
-      ("Congratulations "
-      ^ (if Board.winner b = Some 0 then "Player 1" else "Player 2")
-      ^ ", you are the winner!")
+        in ()
+    end
+  | Some player_num ->
+      ANSITerminal.erase Above;
+      ANSITerminal.set_cursor 1 1;
+      Board.draw b;
+      print_endline ("Player " ^ string_of_int player_num ^ " won!");
+      exit 0
 
 let create_board n =
   print_endline "Board Setup:";
   let rec choose_mode () =
     print_endline
       "Would you like to play Classic or Avalanche mode? Enter [1] for \
-       Classic, [2] for Avalanche, and [i] for more information.";
+       Classic, [2] for Avalanche, [3] for Capture, and [i] for more \
+       information.";
     let input = String.lowercase_ascii (read_line ()) in
     match input with
     | "1" -> "classic"
     | "2" -> "avalanche"
+    | "3" -> "capture"
     | "i" ->
         print_endline
-          "The main difference between Classic (or Capture) and Avalanche mode \
-           lies in the extra turn rule: in Classic, if a move ends in an empty \
-           hole on your side, you capture the opposite hole's stones. In \
-           Avalanche, if a move ends in a hole with stones, you get to move \
-           those stones as well, continuing until you land in an empty hole";
+          "\n\
+           Classic Mode:\n\
+           You get an extra turn only if your last marble lands in your own \
+           Mancala. You may only move marbles from your own pits.\n\n\
+           Avalanche Mode:\n\
+           You continue playing as long as your last marble lands in a \
+           non-empty pit—this includes pits on your opponent's side. If your \
+           last marble lands in a Mancala containing multiple marbles, you \
+           must choose another pit from your own side and keep playing, \
+           following the same avalanche rule.\n\n\
+           Capture Mode:\n\
+           If your last marble lands in your Mancala, you get an extra turn. \
+           If it lands in an empty pit on your side, you capture all marbles \
+           directly opposite that pit. The captured marbles, along with your \
+           last marble, are added to your Mancala.\n\n";
         choose_mode ()
+    | "exit" ->
+        print_endline "Exiting now.";
+        exit 0
     | _ ->
         print_endline
           "The provided input is not accepted. Please enter [1] for Classic, \
@@ -138,6 +158,9 @@ let create_board n =
     | "12" -> 12
     | "24" -> 24
     | "48" -> 48
+    | "exit" ->
+        print_endline "Exiting now.";
+        exit 0
     | _ ->
         print_endline "That is not an approved number of marbles.";
         choose_num ()
@@ -150,7 +173,8 @@ let rec run_welcome () =
     "\n\n\
      Would you like to play now, or familiarize yourself with our commands?\n\n\
      Type 'play' to start a game, 'instructions' to learn how to play mancala, \
-     or 'help' to learn our commands!";
+     or 'help' to learn our commands! Type 'exit' at any point to stop the \
+     game";
   match String.lowercase_ascii (read_line ()) with
   | "play" ->
       let b = create_board () in
@@ -162,7 +186,12 @@ let rec run_welcome () =
   | "instructions" ->
       run_instructions ();
       run_welcome ()
-  | _ -> ()
+  | "exit" ->
+      print_endline "Exiting now.";
+      exit 0
+  | _ ->
+      print_endline "We did not recognize that command. Running welcome again.";
+      run_welcome ()
 
 let () =
   print_endline "Welcome to (Professor) Mohan's Mancala Mania!";
