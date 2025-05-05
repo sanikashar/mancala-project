@@ -30,7 +30,7 @@ let create_marble (pos : int) (color_str : string) =
 let move_forward marble = marble.position <- marble.position + 1
 
 let draw_marble marble : string =
-  let marble_symbol = "o" in
+  let marble_symbol = "◉" in
   match marble.color with
   | Red -> "\027[31m" ^ marble_symbol ^ "\027[0m"
   | Blue -> "\027[34m" ^ marble_symbol ^ "\027[0m"
