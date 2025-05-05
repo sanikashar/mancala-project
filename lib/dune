@@ -1,3 +1,4 @@
 (library
- (name final))
-
+ (name final)
+ (instrumentation
+  (backend bisect_ppx)))
