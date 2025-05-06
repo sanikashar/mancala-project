@@ -180,8 +180,7 @@ let draw (board : t) =
   let draw_marble marbles index =
     if index < List.length marbles then
       print_string (Marble.draw_marble (List.nth marbles index))
-    else
-      print_string " " (* Empty space if no marble at this index *)
+    else print_string " " (* Empty space if no marble at this index *)
   in
   (* mancala at 0*)
   let pit_0 = get_pit 0 board in
@@ -194,7 +193,7 @@ let draw (board : t) =
     let counter = ref 0 in
 
     while !counter < 4 do
-      draw_marble pit_0 (x * 4 + !counter);
+      draw_marble pit_0 ((x * 4) + !counter);
       counter := !counter + 1
     done;
 
@@ -220,16 +219,16 @@ let draw (board : t) =
       (* ESC [ 3 D — cursor left 3 *)
       let row_index = j * 4 in
       for c1 = 0 to 3 do
-        draw_marble p1_marbles (row_index + c1);
+        draw_marble p1_marbles (row_index + c1)
       done;
       flush stdout;
       print_string "\027[19D";
       (* ESC [ 3 D — cursor left 3 *)
       for c2 = 0 to 3 do
-        draw_marble p2_marbles (row_index + c2);
+        draw_marble p2_marbles (row_index + c2)
       done;
       flush stdout;
-      print_newline ();
+      print_newline ()
     done;
     print_endline " -----------\t -----------";
     p1_pit_index := !p1_pit_index - 1;
@@ -247,7 +246,7 @@ let draw (board : t) =
     let counter = ref 0 in
 
     while !counter < 4 do
-      draw_marble pit_7 (x * 4 + !counter);
+      draw_marble pit_7 ((x * 4) + !counter);
       counter := !counter + 1
     done;
 
@@ -256,6 +255,6 @@ let draw (board : t) =
   done;
   print_endline "\t -------------"
 
-let draw_board (b : t) = 
+let draw_board (b : t) =
   draw b;
   ""
