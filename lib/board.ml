@@ -82,6 +82,105 @@ let tally_marbles board keys =
       | None -> acc)
     0 keys
 
+let marble_rep m = Marble.draw_marble m
+
+let winner board player =
+  if
+    (player = 1 && tally_marbles board [ 1; 2; 3; 4; 5; 6 ] = 0)
+    || (player = 2 && tally_marbles board [ 8; 9; 10; 11; 12; 13 ] = 0)
+  then
+    if
+      tally_marbles board [ 1; 2; 3; 4; 5; 6 ] + marbles_at_pos 7 board
+      > tally_marbles board [ 8; 9; 10; 11; 12; 13 ] + marbles_at_pos 0 board
+    then Some 1
+    else Some 2
+  else None
+
+let get_pit pos board = MancalaBoard.find pos board.board
+
+let draw (board : t) =
+  let draw_marble marbles index =
+    if index < List.length marbles then
+      print_string (Marble.draw_marble (List.nth marbles index))
+    else print_string " " (* Empty space if no marble at this index *)
+  in
+  (* mancala at 0*)
+  let pit_0 = get_pit 0 board in
+  print_endline "\t -------------";
+  for x = 0 to 4 do
+    print_string "\t|            |";
+    flush stdout;
+    print_string "\027[9D";
+    (* ESC [ 3 D — cursor left 3 *)
+    let counter = ref 0 in
+
+    while !counter < 4 do
+      draw_marble pit_0 ((x * 4) + !counter);
+      counter := !counter + 1
+    done;
+
+    flush stdout;
+    print_newline ()
+  done;
+  print_endline "\t -------------";
+
+  (*inner pits*)
+  let p1_pit_index = ref 13 in
+  let p2_pit_index = ref 1 in
+  while !p1_pit_index > 7 && !p2_pit_index < 7 do
+    print_endline
+      (string_of_int !p2_pit_index ^ "\t\t " ^ string_of_int !p1_pit_index);
+    let p1_marbles = get_pit !p1_pit_index board in
+    let p2_marbles = get_pit !p2_pit_index board in
+    print_endline " -----------\t -----------";
+
+    for j = 0 to 2 do
+      print_string "|            | |            |";
+      flush stdout;
+      print_string "\027[9D";
+      (* ESC [ 3 D — cursor left 3 *)
+      let row_index = j * 4 in
+      for c1 = 0 to 3 do
+        draw_marble p1_marbles (row_index + c1)
+      done;
+      flush stdout;
+      print_string "\027[19D";
+      (* ESC [ 3 D — cursor left 3 *)
+      for c2 = 0 to 3 do
+        draw_marble p2_marbles (row_index + c2)
+      done;
+      flush stdout;
+      print_newline ()
+    done;
+    print_endline " -----------\t -----------";
+    p1_pit_index := !p1_pit_index - 1;
+    p2_pit_index := !p2_pit_index + 1
+  done;
+
+  (*mancala at 7*)
+  let pit_7 = get_pit 7 board in
+  print_endline "\t -------------";
+  for x = 0 to 4 do
+    print_string "\t|            |";
+    flush stdout;
+    print_string "\027[9D";
+    (* ESC [ 3 D — cursor left 3 *)
+    let counter = ref 0 in
+
+    while !counter < 4 do
+      draw_marble pit_7 ((x * 4) + !counter);
+      counter := !counter + 1
+    done;
+
+    flush stdout;
+    print_newline ()
+  done;
+  print_endline "\t -------------"
+
+let draw_board (b : t) =
+  draw b;
+  ""
+
 let rec move_helper position marbles_remaining board_acc player =
   match marbles_remaining with
   | [] -> board_acc
@@ -159,103 +258,3 @@ let move_marbles (board : t) pos player =
           false
         end
         else false
-
-let marble_rep m = Marble.draw_marble m
-
-let winner board player =
-  if
-    (player = 1 && tally_marbles board [ 1; 2; 3; 4; 5; 6 ] = 0)
-    || (player = 2 && tally_marbles board [ 8; 9; 10; 11; 12; 13 ] = 0)
-  then
-    if
-      tally_marbles board [ 1; 2; 3; 4; 5; 6 ] + marbles_at_pos 7 board
-      > tally_marbles board [ 8; 9; 10; 11; 12; 13 ] + marbles_at_pos 0 board
-    then Some 1
-    else Some 2
-  else None
-
-let get_pit pos board = MancalaBoard.find pos board.board
-
-let draw (board : t) =
-  let draw_marble marbles index =
-    if index < List.length marbles then
-      print_string (Marble.draw_marble (List.nth marbles index))
-    else
-      print_string " " (* Empty space if no marble at this index *)
-  in
-  (* mancala at 0*)
-  let pit_0 = get_pit 0 board in
-  print_endline "\t -------------";
-  for x = 0 to 4 do
-    print_string "\t|            |";
-    flush stdout;
-    print_string "\027[9D";
-    (* ESC [ 3 D — cursor left 3 *)
-    let counter = ref 0 in
-
-    while !counter < 4 do
-      draw_marble pit_0 (x * 4 + !counter);
-      counter := !counter + 1
-    done;
-
-    flush stdout;
-    print_newline ()
-  done;
-  print_endline "\t -------------";
-
-  (*inner pits*)
-  let p1_pit_index = ref 13 in
-  let p2_pit_index = ref 1 in
-  while !p1_pit_index > 7 && !p2_pit_index < 7 do
-    print_endline
-      (string_of_int !p2_pit_index ^ "\t\t " ^ string_of_int !p1_pit_index);
-    let p1_marbles = get_pit !p1_pit_index board in
-    let p2_marbles = get_pit !p2_pit_index board in
-    print_endline " -----------\t -----------";
-
-    for j = 0 to 2 do
-      print_string "|            | |            |";
-      flush stdout;
-      print_string "\027[9D";
-      (* ESC [ 3 D — cursor left 3 *)
-      let row_index = j * 4 in
-      for c1 = 0 to 3 do
-        draw_marble p1_marbles (row_index + c1);
-      done;
-      flush stdout;
-      print_string "\027[19D";
-      (* ESC [ 3 D — cursor left 3 *)
-      for c2 = 0 to 3 do
-        draw_marble p2_marbles (row_index + c2);
-      done;
-      flush stdout;
-      print_newline ();
-    done;
-    print_endline " -----------\t -----------";
-    p1_pit_index := !p1_pit_index - 1;
-    p2_pit_index := !p2_pit_index + 1
-  done;
-
-  (*mancala at 7*)
-  let pit_7 = get_pit 7 board in
-  print_endline "\t -------------";
-  for x = 0 to 4 do
-    print_string "\t|            |";
-    flush stdout;
-    print_string "\027[9D";
-    (* ESC [ 3 D — cursor left 3 *)
-    let counter = ref 0 in
-
-    while !counter < 4 do
-      draw_marble pit_7 (x * 4 + !counter);
-      counter := !counter + 1
-    done;
-
-    flush stdout;
-    print_newline ()
-  done;
-  print_endline "\t -------------"
-
-let draw_board (b : t) = 
-  draw b;
-  ""
