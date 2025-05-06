@@ -1,4 +1,7 @@
 (library
  (name final)
  (instrumentation
-  (backend bisect_ppx)))
+  (backend bisect_ppx))
+ (libraries lwt.unix ANSITerminal)
+ (preprocess
+  (pps lwt_ppx)))
