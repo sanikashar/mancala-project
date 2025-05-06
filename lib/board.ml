@@ -99,6 +99,8 @@ let winner board player =
 let get_pit pos board = MancalaBoard.find pos board.board
 
 let draw (board : t) =
+  ANSITerminal.set_cursor 0 3;
+  ANSITerminal.erase Below;
   let draw_marble marbles index =
     if index < List.length marbles then
       print_string (Marble.draw_marble (List.nth marbles index))
