@@ -11,12 +11,11 @@ let printer board = Board.draw
 (**[test_skeleton msg expected] abstract making an OUnit test*)
 let test_skeleton msg expected real =
   msg >:: fun _ -> assert_equal expected real
-(* 
-(**[get_winner msg expected input] tests the functionality of [winner] from
-   [Board] on [input]*)
-let get_winner msg expected input =
-  let result = Board.winner input in
-  msg >:: fun _ -> assert_equal expected result ~printer:(fun x -> match x with |None -> "none" |Some x -> string_of_int x) *)
+(* (**[get_winner msg expected input] tests the functionality of [winner] from
+   [Board] on [input]*) let get_winner msg expected input = let result =
+   Board.winner input in msg >:: fun _ -> assert_equal expected result
+   ~printer:(fun x -> match x with |None -> "none" |Some x -> string_of_int
+   x) *)
 
 (**[marble_count ]*)
 let marble_count msg expected reality =
@@ -74,40 +73,36 @@ let marble_tests =
            assert_raises
              (Invalid_argument "Number of marbles must be a multiple of 12")
              (fun () -> Board.initialize_board (-12)) );
-
-          ( "Moving a marble from a pit raises an exception"
-         >:: fun _ ->
-          let basic_board = basic_board () in
-           assert_raises
-             (Invalid_argument "Cannot move marbles from a pit")
+         ( "Moving a marble from a pit raises an exception" >:: fun _ ->
+           let basic_board = basic_board () in
+           assert_raises (Invalid_argument "Cannot move marbles from a pit")
              (fun () -> Board.move_marbles basic_board 0) );
        ]
 
 (**[_] runs the tests made in [marble_tests]. *)
 let _ = run_test_tt_main marble_tests
 
-
 let test_draw_red _ =
   let m = create_marble 0 "red" in
-  let expected = "\027[31mo\027[0m" in
+  let expected = "\027[31m◉\027[0m" in
   assert_equal expected (draw_marble m)
     ~msg:"Drawing a red marble should have the correct escape sequence"
 
 let test_draw_blue _ =
   let m = create_marble 0 "blue" in
-  let expected = "\027[34mo\027[0m" in
+  let expected = "\027[34m◉\027[0m" in
   assert_equal expected (draw_marble m)
     ~msg:"Drawing a blue marble should have the correct escape sequence"
 
 let test_draw_green _ =
   let m = create_marble 0 "green" in
-  let expected = "\027[32mo\027[0m" in
+  let expected = "\027[32m◉\027[0m" in
   assert_equal expected (draw_marble m)
     ~msg:"Drawing a green marble should have the correct escape sequence"
 
 let test_draw_yellow _ =
   let m = create_marble 0 "yellow" in
-  let expected = "\027[33mo\027[0m" in
+  let expected = "\027[33m◉\027[0m" in
   assert_equal expected (draw_marble m)
     ~msg:"Drawing a yellow marble should have the correct escape sequence"
 
