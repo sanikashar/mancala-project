@@ -2,4 +2,6 @@
  (name final)
  (instrumentation
   (backend bisect_ppx))
- (libraries lwt.unix))
+ (libraries lwt.unix)
+ (preprocess
+  (pps lwt_ppx)))
