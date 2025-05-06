@@ -1,4 +1,11 @@
 open Final
+open Unix
+open Computer
+open Board
+
+type mode =
+  | HvH
+  | HvC of difficulty
 
 let rec return () =
   print_endline
@@ -30,82 +37,122 @@ let run_help () =
      four, enter '4'.\n\
      Pits number 0 and 7 are the mancalas, and should not be chosen."
 
-let rec run_loop b i =
+let rec choose_game_mode () =
+  print_endline "\nPlease select your game\n\n   mode:";
+  print_endline " [1] Human vs Human";
+  print_endline " [2] Human vs\n\n   Computer";
+  match String.trim (read_line ()) with
+  | "1" -> HvH
+  | "2" ->
+      print_endline "Select your difficulty: [easy], [medium], or [hard]:";
+      let d =
+        match String.lowercase_ascii (read_line ()) with
+        | "easy" -> Easy
+        | "medium" -> Medium
+        | "hard" -> Hard
+        | _ ->
+            print_endline "Invalid, selecting\n Hard";
+            Hard
+      in
+      HvC d
+  | _ ->
+      print_endline "Invalid choice, please enter 1 or\n 2.";
+      choose_game_mode ()
+
+let rec run_loop mode b i =
   match Board.winner b (((i + 1) mod 2) + 1) with
   | None -> begin
-      let () =
-        try
-          ANSITerminal.erase Above;
-          ANSITerminal.set_cursor 1 1;
-          print_endline ("Current move: " ^ string_of_int i);
-          print_endline
-            ("Current player: " ^ string_of_int (((i + 1) mod 2) + 1));
-          Board.draw b;
-          print_endline
-            "Enter your next move, or type 'help', 'instructions', or 'exit'.";
-          let input = String.lowercase_ascii (read_line ()) in
-          match input with
-          | "instructions" ->
-              run_instructions ();
-              return ();
-              run_loop b i
-          | "help" ->
-              run_help ();
-              return ();
-              run_loop b i
-          | "1"
-          | "2"
-          | "3"
-          | "4"
-          | "5"
-          | "6"
-          | "8"
-          | "9"
-          | "10"
-          | "11"
-          | "12"
-          | "13" ->
-              let valid_pit_for_player pit player =
-                match player with
-                | 1 -> pit >= 1 && pit <= 6
-                | 2 -> pit >= 8 && pit <= 13
-                | _ -> false
-              in
-              let pit = int_of_string input in
-              let current_player = ((i + 1) mod 2) + 1 in
-              if not (valid_pit_for_player pit current_player) then (
-                print_endline
-                  "It is not your turn. A a pit from the other side board is \
-                   expected.";
+      let current_player = ((i + 1) mod 2) + 1 in
+      if mode <> HvH && current_player = 2 then (
+        let diff =
+          match mode with
+          | HvC d -> d
+          | _ -> assert false
+        in
+        let pit =
+          Computer.select_move b
+            (if current_player = 1 then Computer.Player1 else Computer.Player2)
+            diff
+        in
+        print_endline ("Computer chooses pit " ^ string_of_int pit ^ "...");
+        Unix.sleep 1;
+        ignore (Board.move_marbles b pit current_player);
+        run_loop mode b (i + 1))
+      else
+        let () =
+          try
+            ANSITerminal.erase Above;
+            ANSITerminal.set_cursor 1 1;
+            print_endline ("Current move: " ^ string_of_int i);
+            print_endline
+              ("Current player: " ^ string_of_int (((i + 1) mod 2) + 1));
+            Board.draw b;
+            print_endline
+              "Enter your next move, or type 'help', 'instructions', or 'exit'.";
+            let input = String.lowercase_ascii (read_line ()) in
+            match input with
+            | "instructions" ->
+                run_instructions ();
                 return ();
-                run_loop b i)
-              else if Board.move_marbles b pit current_player then run_loop b i
-              else run_loop b (i + 1)
-          | "7" | "0" ->
-              print_endline
-                "You can't move marbles from a mancala pit. Please select \
-                 another pit.";
-              return ();
-              run_loop b i
-          | "exit" -> raise Exit
-          | _ ->
-              print_endline
-                "That command is not supported. Type help to see a list of \
-                 supported commands, or instructions for the game \
-                 instructions.";
-              return ();
-              run_loop b i
-        with e -> (
-          match e with
-          | Exit ->
-              print_endline "Exiting now.";
-              exit 0
-          | _ ->
-              print_endline "An error occurred.";
-              return ();
-              run_loop b i)
-      in
-      ()
+                run_loop mode b i
+            | "help" ->
+                run_help ();
+                return ();
+                run_loop mode b i
+            | "1"
+            | "2"
+            | "3"
+            | "4"
+            | "5"
+            | "6"
+            | "8"
+            | "9"
+            | "10"
+            | "11"
+            | "12"
+            | "13" ->
+                let valid_pit_for_player pit player =
+                  match player with
+                  | 1 -> pit >= 1 && pit <= 6
+                  | 2 -> pit >= 8 && pit <= 13
+                  | _ -> false
+                in
+                let pit = int_of_string input in
+                let current_player = ((i + 1) mod 2) + 1 in
+                if not (valid_pit_for_player pit current_player) then (
+                  print_endline
+                    "It is not your turn. A a pit from the other side board is \
+                     expected.";
+                  return ();
+                  run_loop mode b i)
+                else if Board.move_marbles b pit current_player then
+                  run_loop mode b i
+                else run_loop mode b (i + 1)
+            | "7" | "0" ->
+                print_endline
+                  "You can't move marbles from a mancala pit. Please select \
+                   another pit.";
+                return ();
+                run_loop mode b i
+            | "exit" -> raise Exit
+            | _ ->
+                print_endline
+                  "That command is not supported. Type help to see a list of \
+                   supported commands, or instructions for the game \
+                   instructions.";
+                return ();
+                run_loop mode b i
+          with e -> (
+            match e with
+            | Exit ->
+                print_endline "Exiting now.";
+                exit 0
+            | _ ->
+                print_endline "An error occurred.";
+                return ();
+                run_loop mode b i)
+        in
+        ()
     end
   | Some player_num ->
       ANSITerminal.erase Above;
@@ -181,8 +228,9 @@ let rec run_welcome () =
      game";
   match String.lowercase_ascii (read_line ()) with
   | "play" ->
+      let m = choose_game_mode () in
       let b = create_board () in
-      run_loop b 1;
+      run_loop m b 1;
       run_welcome ()
   | "help" ->
       run_help ();
