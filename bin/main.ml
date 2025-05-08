@@ -1,16 +1,18 @@
 open Final
-open Unix
 open Computer
-open Board
 
 type mode =
   | HvH
   | HvC of difficulty
 
+let player_1 = ref "Player 1"
+let player_2 = ref "Player 2"
+let player_name x = if x = 1 then !player_1 else !player_2
+
 let rec return () =
   print_endline
     "\n\
-     Would you like to return to your game? Type 'yes' if so, or 'no' to exit: ";
+     Would you like to return to your game? Type [yes] if so, or [no] to exit: ";
   let input = String.lowercase_ascii (read_line ()) in
   if input = "yes" then () else if input = "no" then exit 0 else return ()
 
@@ -34,17 +36,28 @@ let run_instructions () =
 let run_help () =
   print_endline
     "To select a pit, enter the index of the pit. For example, to select pit \
-     four, enter '4'.\n\
+     four, enter [4].\n\
      Pits number 0 and 7 are the mancalas, and should not be chosen."
 
 let rec choose_game_mode () =
-  print_endline "\nPlease select your game\n\n   mode:";
+  print_endline "\nPlease select your game opponent:";
   print_endline " [1] Human vs Human";
-  print_endline " [2] Human vs\n\n   Computer";
+  print_endline " [2] Human vs Computer";
   match String.trim (read_line ()) with
-  | "1" -> HvH
+  | "1" ->
+      print_string "\nEnter player 1's name: ";
+      let p1 = read_line () in
+      print_string "Enter player 2's name: ";
+      let p2 = read_line () in
+      player_1 := p1;
+      player_2 := p2;
+      HvH
   | "2" ->
-      print_endline "Select your difficulty: [easy], [medium], or [hard]:";
+      print_string "\nEnter your name: ";
+      let p1 = read_line () in
+      player_1 := p1;
+      player_2 := "Computer";
+      print_endline "\n\nSelect your difficulty: [easy], [medium], or [hard]:";
       let d =
         match String.lowercase_ascii (read_line ()) with
         | "easy" -> Easy
@@ -55,6 +68,9 @@ let rec choose_game_mode () =
             Hard
       in
       HvC d
+  | "exit" ->
+      print_endline "Exiting now.";
+      exit 0
   | _ ->
       print_endline "Invalid choice, please enter 1 or\n 2.";
       choose_game_mode ()
@@ -85,10 +101,10 @@ let rec run_loop mode b i =
             ANSITerminal.set_cursor 1 1;
             print_endline ("Current move: " ^ string_of_int i);
             print_endline
-              ("Current player: " ^ string_of_int (((i + 1) mod 2) + 1));
+              ("Current player: " ^ player_name (((i + 1) mod 2) + 1));
             Board.draw b;
             print_endline
-              "Enter your next move, or type 'help', 'instructions', or 'exit'.";
+              "Enter your next move, or type [help], [instructions], or [exit].";
             let input = String.lowercase_ascii (read_line ()) in
             match input with
             | "instructions" ->
@@ -158,16 +174,19 @@ let rec run_loop mode b i =
       ANSITerminal.erase Above;
       ANSITerminal.set_cursor 1 1;
       Board.draw b;
-      print_endline ("Player " ^ string_of_int player_num ^ " won!");
+      print_endline (player_name player_num ^ " won!");
       exit 0
 
 let create_board n =
-  print_endline "Board Setup:";
+  print_endline "\nBoard Setup:";
   let rec choose_mode () =
     print_endline
-      "Would you like to play Classic or Avalanche mode? Enter [1] for \
-       Classic, [2] for Avalanche, [3] for Capture, and [i] for more \
-       information.";
+      "\n\
+       Choose your game mode:\n\
+      \ [1] Classic\n\
+      \ [2] Avalanche\n\
+      \ [3] Capture\n\
+      \ [i] More Information.";
     let input = String.lowercase_ascii (read_line ()) in
     match input with
     | "1" -> "classic"
@@ -221,10 +240,9 @@ let create_board n =
 
 let rec run_welcome () =
   print_endline
-    "\n\n\
-     Would you like to play now, or familiarize yourself with our commands?\n\n\
-     Type 'play' to start a game, 'instructions' to learn how to play mancala, \
-     or 'help' to learn our commands! Type 'exit' at any point to stop the \
+    "\n\
+     Type [play] to start a game, [instructions] to learn how to play mancala, \
+     or [help] to learn our commands! Type [exit] at any point to stop the \
      game";
   match String.lowercase_ascii (read_line ()) with
   | "play" ->
@@ -246,5 +264,7 @@ let rec run_welcome () =
       run_welcome ()
 
 let () =
-  print_endline "Welcome to (Professor) Mohan's Mancala Mania!";
+  ANSITerminal.print_string
+    [ ANSITerminal.Bold; ANSITerminal.magenta ]
+    "Welcome to (Professor) Mohan's Mancala Mania!\n";
   run_welcome ()
