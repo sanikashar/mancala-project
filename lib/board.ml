@@ -80,84 +80,6 @@ let tally_marbles board keys =
       | None -> acc)
     0 keys
 
-let rec move_helper position marbles_remaining board_acc player =
-  match marbles_remaining with
-  | [] -> board_acc
-  | h :: t ->
-      let next_pos = if position = 13 then 0 else position + 1 in
-      let player_mancala_check =
-        if next_pos = 7 && player = 2 then 8
-        else if next_pos = 0 && player = 1 then 1
-        else next_pos
-      in
-      let existing = MancalaBoard.find player_mancala_check board_acc in
-      let updated = existing @ [ h ] in
-      let board_acc' =
-        MancalaBoard.add player_mancala_check updated board_acc
-      in
-      move_helper player_mancala_check t board_acc' player
-
-let move_marbles (board : t) pos player =
-  if pos > 13 || pos < 0 then invalid_arg "Position does not exist on board"
-  else if pos = 0 || pos = 7 then invalid_arg "Cannot move marbles from a store"
-  else
-    (*[marbles_list p b] is the list of marbles at [p] in [b]*)
-    let marbles_list p b = MancalaBoard.find p b.board in
-    (*[new_board p b] is [b] with the pit at [p] emptied*)
-    let new_board p b = MancalaBoard.add p [] b.board in
-    (*[get_new_pos marbles_moved old_pos] is the pit index of the last marble to
-      be dropped*)
-    let get_new_pos marbles_moved old_pos = (old_pos + marbles_moved) mod 14 in
-
-    let p1 = if pos >= 1 && pos <= 6 then true else false in
-    let p2 = if pos >= 8 && pos <= 13 then true else false in
-    let new_pos = get_new_pos (marbles_at_pos pos board) pos in
-
-    match board.mode with
-    | Classic ->
-        board.board <-
-          move_helper pos (marbles_list pos board) (new_board pos board) player;
-        if (p1 && new_pos = 7) || (p2 && new_pos = 0) then true else false
-    | Avalanche ->
-        let rec move_avalanche p b =
-          let new_pos = get_new_pos (marbles_at_pos p b) p in
-          if new_pos = 0 || new_pos = 7 then begin
-            b.board <- move_helper p (marbles_list p b) (new_board p b) player;
-            true
-          end
-          else if marbles_at_pos new_pos b = 0 then begin
-            b.board <- move_helper p (marbles_list p b) (new_board p b) player;
-            false
-          end
-          else begin
-            b.board <- move_helper p (marbles_list p b) (new_board p b) player;
-            move_avalanche new_pos b
-          end
-        in
-        move_avalanche pos board
-    | Capture ->
-        board.board <-
-          move_helper pos (marbles_list pos board) (new_board pos board) player;
-        if (p1 && new_pos = 7) || (p2 && new_pos = 0) then true
-        else if
-          p1
-          && (new_pos >= 1 && new_pos <= 6)
-          && marbles_at_pos new_pos board = 1
-          || p2
-             && (new_pos >= 8 && new_pos <= 13)
-             && marbles_at_pos new_pos board = 1
-        then begin
-          let mancala_index = if p1 then 7 else 0 in
-          board.board <-
-            MancalaBoard.add mancala_index
-              (MancalaBoard.find mancala_index board.board
-              @ MancalaBoard.find (14 - new_pos) board.board)
-              board.board;
-          board.board <- MancalaBoard.add (14 - new_pos) [] board.board;
-          false
-        end
-        else false
-
 let marble_rep m = Marble.draw_marble m
 
 let winner board player =
@@ -175,6 +97,8 @@ let winner board player =
 let get_pit pos board = MancalaBoard.find pos board.board
 
 let draw (board : t) =
+  ANSITerminal.set_cursor 0 3;
+  ANSITerminal.erase Below;
   let draw_marble marbles index =
     if index < List.length marbles then
       print_string (Marble.draw_marble (List.nth marbles index))
@@ -256,3 +180,119 @@ let draw (board : t) =
 let draw_board (b : t) =
   draw b;
   ""
+
+let display_marble_drop position marble board =
+  Lwt.bind (Lwt_unix.sleep 0.5) (fun () ->
+      draw board;
+      Lwt.bind (Lwt_io.flush Lwt_io.stdout) (fun () -> Lwt.return ()))
+
+let rec move_helper_lwt position marbles_remaining board_acc player =
+  match marbles_remaining with
+  | [] -> Lwt.return board_acc
+  | h :: t ->
+      let next_pos = if position = 13 then 0 else position + 1 in
+      let player_mancala_check =
+        if next_pos = 7 && player = 2 then 8
+        else if next_pos = 0 && player = 1 then 1
+        else next_pos
+      in
+      let existing = MancalaBoard.find player_mancala_check board_acc in
+      let updated = existing @ [ h ] in
+      let board_acc' =
+        MancalaBoard.add player_mancala_check updated board_acc
+      in
+
+      (* Update the board temporarily to display this drop *)
+      let temp_board = { board = board_acc'; mode = Classic } in
+      (* Temporary board just for display *)
+      Lwt.bind (display_marble_drop player_mancala_check h temp_board)
+        (fun () -> move_helper_lwt player_mancala_check t board_acc' player)
+
+let move_marbles (board : t) pos player =
+  if pos > 13 || pos < 0 then invalid_arg "Position does not exist on board"
+  else if pos = 0 || pos = 7 then invalid_arg "Cannot move marbles from a store"
+  else
+    (*[marbles_list p b] is the list of marbles at [p] in [b]*)
+    let marbles_list p b = MancalaBoard.find p b.board in
+    (*[new_board p b] is [b] with the pit at [p] emptied*)
+    let new_board p b = MancalaBoard.add p [] b.board in
+    (*[get_new_pos marbles_moved old_pos] is the pit index of the last marble to
+      be dropped*)
+    let get_new_pos marbles_moved old_pos = (old_pos + marbles_moved) mod 14 in
+
+    let p1 = if pos >= 1 && pos <= 6 then true else false in
+    let p2 = if pos >= 8 && pos <= 13 then true else false in
+    let new_pos = get_new_pos (marbles_at_pos pos board) pos in
+
+    match board.mode with
+    | Classic ->
+        Lwt_main.run
+          (Lwt.bind
+             (move_helper_lwt pos (marbles_list pos board) (new_board pos board)
+                player)
+             (fun new_board_state ->
+               board.board <- new_board_state;
+               Lwt.return ()));
+        if (p1 && new_pos = 7) || (p2 && new_pos = 0) then true else false
+    | Avalanche ->
+        let rec move_avalanche_lwt p b =
+          let new_pos = get_new_pos (marbles_at_pos p b) p in
+          if new_pos = 0 || new_pos = 7 then begin
+            Lwt_main.run
+              (Lwt.bind
+                 (move_helper_lwt p (marbles_list p b) (new_board p b) player)
+                 (fun new_board_state ->
+                   b.board <- new_board_state;
+                   Lwt.return ()));
+            true
+          end
+          else if marbles_at_pos new_pos b = 0 then begin
+            Lwt_main.run
+              (Lwt.bind
+                 (move_helper_lwt p (marbles_list p b) (new_board p b) player)
+                 (fun new_board_state ->
+                   b.board <- new_board_state;
+                   Lwt.return ()));
+            false
+          end
+          else begin
+            Lwt_main.run
+              (Lwt.bind
+                 (move_helper_lwt p (marbles_list p b) (new_board p b) player)
+                 (fun new_board_state ->
+                   b.board <- new_board_state;
+                   Lwt.return ()));
+            move_avalanche_lwt new_pos b
+          end
+        in
+        move_avalanche_lwt pos board
+    | Capture ->
+        Lwt_main.run
+          (Lwt.bind
+             (move_helper_lwt pos (marbles_list pos board) (new_board pos board)
+                player)
+             (fun new_board_state ->
+               board.board <- new_board_state;
+               Lwt.return ()));
+        if (p1 && new_pos = 7) || (p2 && new_pos = 0) then true
+        else if
+          p1
+          && (new_pos >= 1 && new_pos <= 6)
+          && marbles_at_pos new_pos board = 1
+          || p2
+             && (new_pos >= 8 && new_pos <= 13)
+             && marbles_at_pos new_pos board = 1
+        then begin
+          let mancala_index = if p1 then 7 else 0 in
+          Lwt_main.run (Lwt.bind (Lwt_unix.sleep 0.5) (fun () -> Lwt.return ()));
+          board.board <-
+            MancalaBoard.add mancala_index
+              (MancalaBoard.find mancala_index board.board
+              @ MancalaBoard.find (14 - new_pos) board.board)
+              board.board;
+          board.board <- MancalaBoard.add (14 - new_pos) [] board.board;
+          draw board;
+          (* Redraw the board after capture *)
+          false
+        end
+        else false

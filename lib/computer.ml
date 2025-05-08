@@ -10,7 +10,6 @@ type difficulty =
   | Medium
   | Hard
 
-(* Based on which player the computer is, sets up a list of available moves*)
 let available_moves board player =
   let pits =
     match player with
@@ -27,7 +26,6 @@ let rec select_move board player diff =
     match diff with
     | Easy -> pick_random ()
     | Medium -> (
-        (*finds the turns that would lead to another turn*)
         let index =
           match player with
           | Player1 -> 0
@@ -40,10 +38,30 @@ let rec select_move board player diff =
               (pos + k) mod 14 = index)
             moves
         in
-        (*then do the first of those turns, otherwise does random*)
         match extra_turns with
         | x :: _ -> x
         | [] -> pick_random ())
     | Hard ->
-        (* not completed yet *)
-        select_move board player Medium
+        let calc_capture pos =
+          let k = marbles_at_pos pos board in
+          let landing = (pos + k) mod 14 in
+          let own_side =
+            match player with
+            | Player1 -> landing >= 1 && landing <= 6
+            | Player2 -> landing >= 8 && landing <= 13
+          in
+          if own_side && marbles_at_pos landing board = 0 then
+            let opposite = (14 - landing) mod 14 in
+            marbles_at_pos opposite board + 1
+          else 0
+        in
+        let moves_with_caps =
+          List.map (fun pos -> (pos, calc_capture pos)) moves
+        in
+        let best_pos, best_cap =
+          List.fold_left
+            (fun (p_best, c_best) (p, c) ->
+              if c > c_best then (p, c) else (p_best, c_best))
+            (List.hd moves_with_caps) moves_with_caps
+        in
+        if best_cap > 0 then best_pos else select_move board player Medium
