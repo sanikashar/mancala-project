@@ -1,9 +1,10 @@
 open Marble
-
 module MancalaBoard = Map.Make (Int)
 
+(*[pit] holds the marbles placed inside it*)
 type pit = Marble.t list
 
+(*the mode chosen for the game to be played*)
 type mode =
   | Classic
   | Avalanche
@@ -18,9 +19,10 @@ type t = {
 
     RI: None *)
 
-(*Program can now use Random*)
+(*file can now use Random*)
 let () = Random.self_init ()
 
+(*[random_color ()] is 'red' 'blue' 'yellow' or 'green' based on randomness*)
 let random_color () =
   let choice = Random.int 4 in
   if choice = 0 then "red"
@@ -72,6 +74,8 @@ let initialize_board marbles mode =
 let marbles_at_pos pos (board : t) =
   List.length (MancalaBoard.find pos board.board)
 
+(*[tally marbles board keys] is the total number of marbles in [board] at the
+  keys that [keys] specify*)
 let tally_marbles board keys =
   List.fold_left
     (fun acc key ->
@@ -79,8 +83,6 @@ let tally_marbles board keys =
       | Some marbles -> acc + List.length marbles
       | None -> acc)
     0 keys
-
-let marble_rep m = Marble.draw_marble m
 
 let winner board player =
   if
@@ -94,6 +96,7 @@ let winner board player =
     else Some 2
   else None
 
+(*[get_pit pos board] is the pit at [pos] in [board]*)
 let get_pit pos board = MancalaBoard.find pos board.board
 
 let draw (board : t) =
@@ -181,11 +184,15 @@ let draw_board (b : t) =
   draw b;
   ""
 
+(*[display_marble_drop position marble board] displays what dropping [marble]
+  into its correct pit looks like*)
 let display_marble_drop position marble board =
   Lwt.bind (Lwt_unix.sleep 0.5) (fun () ->
       draw board;
       Lwt.bind (Lwt_io.flush Lwt_io.stdout) (fun () -> Lwt.return ()))
 
+(*[move_helper_lwt position marbles_remaining board_acc player] moves the
+  marbles at a pit forward, skipping the opponent's mancala*)
 let rec move_helper_lwt position marbles_remaining board_acc player =
   match marbles_remaining with
   | [] -> Lwt.return board_acc

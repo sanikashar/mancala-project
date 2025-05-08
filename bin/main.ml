@@ -1,14 +1,23 @@
 open Final
 open Computer
 
+(**[mode] determines who the players are: human vs human or human vs computer*)
 type mode =
   | HvH
   | HvC of difficulty
 
+(**The name of player 1 *)
 let player_1 = ref "Player 1"
+
+(**The name of player 2*)
 let player_2 = ref "Player 2"
+
+(**[player_name x] is the name of the player depending on if they are player 1
+   or player 2*)
 let player_name x = if x = 1 then !player_1 else !player_2
 
+(**[return ()] provides gives user the option to resume play of a paused game or
+   exit*)
 let rec return () =
   print_endline
     "\n\
@@ -16,6 +25,8 @@ let rec return () =
   let input = String.lowercase_ascii (read_line ()) in
   if input = "yes" then () else if input = "no" then exit 0 else return ()
 
+(**[run_instructions ()] prints mancala's terminology, rules, and basic
+   game-play information*)
 let run_instructions () =
   print_endline
     "\n\
@@ -33,13 +44,18 @@ let run_instructions () =
      in your hand. Skip your opponent's mancala. More information about \
      different modes of game play will be provided later."
 
+(**[run_help ()] prints a help message for users confused about how to use
+   terminal to play the game *)
 let run_help () =
   print_endline
     "To select a pit, enter the index of the pit. For example, to select pit \
      four, enter [4].\n\
      Pits number 0 and 7 are the mancalas, and should not be chosen."
 
-let rec choose_game_mode () =
+(**[choose_game_mode ()] takes user input regarding who is playing the game
+   (human vs human or human vs computer), player names, and the level of
+   difficulty the computer operates at (if applicable)*)
+let rec choose_game_difficulty () =
   print_endline "\nPlease select your game opponent:";
   print_endline " [1] Human vs Human";
   print_endline " [2] Human vs Computer";
@@ -57,7 +73,7 @@ let rec choose_game_mode () =
       let p1 = read_line () in
       player_1 := p1;
       player_2 := "Computer";
-      print_endline "\n\nSelect your difficulty: [easy], [medium], or [hard]:";
+      print_endline "\nSelect your difficulty: [easy], [medium], or [hard]:";
       let d =
         match String.lowercase_ascii (read_line ()) with
         | "easy" -> Easy
@@ -73,8 +89,11 @@ let rec choose_game_mode () =
       exit 0
   | _ ->
       print_endline "Invalid choice, please enter 1 or\n 2.";
-      choose_game_mode ()
+      choose_game_difficulty ()
 
+(**[run_loop mode b i] continually steps the game on board [b] forward using [i]
+   to keep track of which player's turn it is and [mode] to tell the computer
+   what level of difficulty to play at (if applicable) *)
 let rec run_loop mode b i =
   match Board.winner b (((i + 1) mod 2) + 1) with
   | None -> begin
@@ -177,7 +196,10 @@ let rec run_loop mode b i =
       print_endline (player_name player_num ^ " won!");
       exit 0
 
-let create_board n =
+(**[create_board ()] create a board based on user input regarding which game
+   mode (Classic, Avalanche, or Capture) the user wants and how many marbles
+   will be used *)
+let create_board () =
   print_endline "\nBoard Setup:";
   let rec choose_mode () =
     print_endline
@@ -238,6 +260,8 @@ let create_board n =
   let mode = choose_mode () in
   Board.initialize_board (choose_num ()) mode
 
+(**[run_welcome ()] welcomes the user to the game and provides the option to
+   play, get help, read mancala instructions, or exit *)
 let rec run_welcome () =
   print_endline
     "\n\
@@ -246,7 +270,7 @@ let rec run_welcome () =
      game";
   match String.lowercase_ascii (read_line ()) with
   | "play" ->
-      let m = choose_game_mode () in
+      let m = choose_game_difficulty () in
       let b = create_board () in
       run_loop m b 1;
       run_welcome ()
@@ -262,6 +286,8 @@ let rec run_welcome () =
   | _ ->
       print_endline "We did not recognize that command. Running welcome again.";
       run_welcome ()
+
+(**[()] runs the driver *)
 
 let () =
   ANSITerminal.print_string

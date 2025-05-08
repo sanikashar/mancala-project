@@ -12,9 +12,11 @@ val marbles_at_pos : int -> t -> int
 
 val move_marbles : t -> int -> int -> bool
 (**[move_marbles board pos] moves all marbles at [pos]. The marbles are one by
-   one dropped into the successors of [pos] until all of them have been
-   distributed. EDIT SPEC TO REFLECT EXTRA TURN STUFF. Raises [Invalid_arg] if
-   [pos] does not exist on [board]*)
+   one dropped into the successors of [pos] (excluding the opponent's mancala)
+   until all of them have been distributed. If the last marble dropped is one's
+   own mancala, the player gets to go again and [move_marbles] is true.
+   Otherwise, [move_marbles is false]. Raises [Invalid_arg] if [pos] does not
+   exist on [board]*)
 
 val winner : t -> int -> int option
 (**[winner board player] is the player number of the game's winner, [Some 1] or
