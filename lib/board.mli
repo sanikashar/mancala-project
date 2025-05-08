@@ -1,9 +1,6 @@
 type t
 (**The type of a board*)
 
-exception Winner of int
-(**[Winner message] will be thrown if a winner is detected*)
-
 val initialize_board : int -> string -> t
 (**[initialize_board num_marbles] creates the default version of a standard
    mancala board with [num_marbles] marbles distributed evenly between the 12
@@ -20,12 +17,10 @@ val move_marbles : t -> int -> int -> bool
    [pos] does not exist on [board]*)
 
 val winner : t -> int -> int option
-(**[winner board] is the mancala pit of the game's winner. The game ends when
-   all marbles are in either pit 0 or 7. If the game has not ended and
-   [winner board] is called, [None] is returned. If the game is over, the
-   mancala with more marbles will be returned. For example, if the game ends and
-   the pit at 0 has more marbles than 7, [Some 0] is the result of a call to
-   [winner]. *)
+(**[winner board player] is the player number of the game's winner, [Some 1] or
+   [Some 2]. The game ends when on [player]'s turn, they do not have any marbles
+   to move. The player with the most marbles in their pits and mancala combined
+   then wins the game. If there is no winner yet, the function returns [None]*)
 
 val draw : t -> unit
 (**[draw board] is the birdseye view of a mancala board *)

@@ -1,7 +1,5 @@
 open Marble
 
-exception Winner of int
-
 module MancalaBoard = Map.Make (Int)
 
 type pit = Marble.t list
