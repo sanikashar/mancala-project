@@ -109,9 +109,10 @@ let draw (board : t) player =
   in
   (* mancala at 0*)
   let pit_0 = get_pit 0 board in
-  print_endline "\t -------------";
+    ANSITerminal.print_string [if player = 1 then ANSITerminal.black else ANSITerminal.Bold]
+    ("\t -------------\n") ;
   for x = 0 to 4 do
-    print_string "\t|            |";
+    ANSITerminal.print_string [if player = 1 then ANSITerminal.black else ANSITerminal.Bold] ("\t|            |");
     flush stdout;
     print_string "\027[9D";
     (* ESC [ 3 D — cursor left 3 *)
@@ -125,7 +126,8 @@ let draw (board : t) player =
     flush stdout;
     print_newline ()
   done;
-  print_endline "\t -------------";
+  ANSITerminal.print_string [if player = 1 then ANSITerminal.black else ANSITerminal.Bold]
+  ("\t -------------\n") ;
 
   (*inner pits*)
   let p1_pit_index = ref 13 in
@@ -162,9 +164,10 @@ let draw (board : t) player =
 
   (*mancala at 7*)
   let pit_7 = get_pit 7 board in
-  print_endline "\t -------------";
+  ANSITerminal.print_string [if player = 1 then ANSITerminal.Bold else ANSITerminal.black]
+    ("\t -------------\n") ;
   for x = 0 to 4 do
-    print_string "\t|            |";
+    ANSITerminal.print_string [if player = 1 then ANSITerminal.Bold else ANSITerminal.black] ("\t|            |");
     flush stdout;
     print_string "\027[9D";
     (* ESC [ 3 D — cursor left 3 *)
@@ -178,7 +181,8 @@ let draw (board : t) player =
     flush stdout;
     print_newline ()
   done;
-  print_endline "\t -------------"
+  ANSITerminal.print_string [if player = 1 then ANSITerminal.Bold else ANSITerminal.black]
+  ("\t -------------\n")
 
 
 (*[display_marble_drop position marble board] displays what dropping [marble]

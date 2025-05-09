@@ -88,7 +88,7 @@ let rec choose_game_difficulty () =
       print_endline "Exiting now.";
       exit 0
   | _ ->
-      print_endline "Invalid choice, please enter 1 or\n 2.";
+      print_endline "Invalid choice, please enter 1 or 2.";
       choose_game_difficulty ()
 
 (**[run_loop mode b i] continually steps the game on board [b] forward using [i]
@@ -121,8 +121,11 @@ let rec run_loop mode b i =
             ANSITerminal.erase Above;
             ANSITerminal.set_cursor 1 1;
             print_endline ("Current move: " ^ string_of_int i);
-            print_endline
-              ("Current player: " ^ player_name (((i + 1) mod 2) + 1));
+
+            ANSITerminal.print_string [ ANSITerminal.Bold ]
+              ("Current player: " ^ player_name (((i + 1) mod 2) + 1) ^ "\n");
+            (* print_endline ("Current player: " ^ player_name (((i + 1) mod 2)
+               + 1)); *)
             Board.draw b (((i + 1) mod 2) + 1);
             print_endline
               "Enter your next move, or type [help], [instructions], or [exit].";
@@ -269,7 +272,6 @@ let rec run_welcome () =
 (**[()] runs the driver *)
 
 let () =
-  ANSITerminal.print_string
-    [ ANSITerminal.Bold; ANSITerminal.magenta ]
+  ANSITerminal.print_string [ ANSITerminal.Bold; ANSITerminal.magenta]
     "Welcome to (Professor) Mohan's Mancala Mania!\n";
   run_welcome ()
