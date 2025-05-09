@@ -1,7 +1,7 @@
 ---
 # Members of your group.
 group:
-  - name: Anika Cja
+  - name: Anika Chandra
     netid: asc344
   - name: Sanika Sharma
     netid: ss4298
@@ -17,14 +17,16 @@ publish: true
 # Pithy title
 title: "(Prof) Mohan's Majestic Mancala"
 # OK if this is a Cornell Github link, but public gallery viewers won't be able to see it.
-git-repo: "hhttps://github.coecis.cornell.edu/lsp75/3110-finalproject"
+git-repo: "https://github.coecis.cornell.edu/lsp75/3110-finalproject"
 # Replace the URL with your own demo video.
 demo-video-url: "https://www.youtube.com/watch?v=eSBybJGZoCU"
 # Write a short, attention-grabbing description of your project.
 desc: >
-  Our project is a version of Mancala. There are two modes (Classic and Avalanche) and 
-  two modes (Mellow and Monster). The goal of the game is to end with the most marbles 
-  in your mancala. Operations like seeing the board, moving marbles, and checking how 
-  many marbles you have in a certain pit are implemented.
+ Our project is a version of Mancala. There are three modes (Classic, Avalanche, and Capture). 
+ Users can opt to play against another human or the computer. There are three levels of difficulty 
+ for the computer: Easy, Medium, and Hard. The goal of the game is to end with the most marbles 
+ in your own mancala. When playing the game, users may interact with colorful marbles and watch 
+ as their marbles get dropped one-by-one into the correct position!
 
-  Standard I/O with color is supported.
+ Standard I/O with color is supported.
+

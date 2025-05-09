@@ -24,5 +24,7 @@ val winner : t -> int -> int option
    to move. The player with the most marbles in their pits and mancala combined
    then wins the game. If there is no winner yet, the function returns [None]*)
 
-val draw : t -> unit
-(**[draw board] is the birdseye view of a mancala board *)
+val draw : t -> int -> unit
+(**[draw board player] is the birdseye view of a mancala board. If [player] is 1
+   or 2, numbers corresponding to the pit the user may want to choose from
+   appear *)
