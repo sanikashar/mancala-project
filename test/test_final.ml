@@ -11,6 +11,8 @@ let printer board = Board.draw
 (**[test_skeleton msg expected] abstract making an OUnit test*)
 let test_skeleton msg expected real =
   msg >:: fun _ -> assert_equal expected real
+
+  
 (* (**[get_winner msg expected input] tests the functionality of [winner] from
    [Board] on [input]*) let get_winner msg expected input = let result =
    Board.winner input in msg >:: fun _ -> assert_equal expected result

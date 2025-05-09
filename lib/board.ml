@@ -99,7 +99,7 @@ let winner board player =
 (*[get_pit pos board] is the pit at [pos] in [board]*)
 let get_pit pos board = MancalaBoard.find pos board.board
 
-let draw (board : t) =
+let draw (board : t) player =
   ANSITerminal.set_cursor 0 3;
   ANSITerminal.erase Below;
   let draw_marble marbles index =
@@ -132,7 +132,7 @@ let draw (board : t) =
   let p2_pit_index = ref 1 in
   while !p1_pit_index > 7 && !p2_pit_index < 7 do
     print_endline
-      (string_of_int !p2_pit_index ^ "\t\t " ^ string_of_int !p1_pit_index);
+      ( (if player = 1 then string_of_int (7 - !p2_pit_index) else "") ^ "\t\t " ^  (if player = 2 then string_of_int (14 - !p1_pit_index) else ""));
     let p1_marbles = get_pit !p1_pit_index board in
     let p2_marbles = get_pit !p2_pit_index board in
     print_endline " -----------\t -----------";
@@ -180,15 +180,12 @@ let draw (board : t) =
   done;
   print_endline "\t -------------"
 
-let draw_board (b : t) =
-  draw b;
-  ""
 
 (*[display_marble_drop position marble board] displays what dropping [marble]
   into its correct pit looks like*)
-let display_marble_drop position marble board =
+let display_marble_drop position marble board player =
   Lwt.bind (Lwt_unix.sleep 0.5) (fun () ->
-      draw board;
+      draw board player;
       Lwt.bind (Lwt_io.flush Lwt_io.stdout) (fun () -> Lwt.return ()))
 
 (*[move_helper_lwt position marbles_remaining board_acc player] moves the
@@ -212,7 +209,7 @@ let rec move_helper_lwt position marbles_remaining board_acc player =
       (* Update the board temporarily to display this drop *)
       let temp_board = { board = board_acc'; mode = Classic } in
       (* Temporary board just for display *)
-      Lwt.bind (display_marble_drop player_mancala_check h temp_board)
+      Lwt.bind (display_marble_drop player_mancala_check h temp_board player)
         (fun () -> move_helper_lwt player_mancala_check t board_acc' player)
 
 let move_marbles (board : t) pos player =
@@ -293,12 +290,13 @@ let move_marbles (board : t) pos player =
           let mancala_index = if p1 then 7 else 0 in
           Lwt_main.run (Lwt.bind (Lwt_unix.sleep 0.5) (fun () -> Lwt.return ()));
           board.board <-
-            MancalaBoard.add mancala_index
+            MancalaBoard.add mancala_index (*captured stones + stone that landed in the empty hole added to player's mancala*)
               (MancalaBoard.find mancala_index board.board
-              @ MancalaBoard.find (14 - new_pos) board.board)
+              @ MancalaBoard.find (14 - new_pos) board.board @ MancalaBoard.find (14 - new_pos) board.board)
               board.board;
           board.board <- MancalaBoard.add (14 - new_pos) [] board.board;
-          draw board;
+          board.board <- MancalaBoard.add new_pos [] board.board; 
+          draw board player;
           (* Redraw the board after capture *)
           false
         end

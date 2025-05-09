@@ -116,12 +116,14 @@ let rec run_loop mode b i =
       else
         let () =
           try
+            Unix.sleepf 0.3;
+            (*Pauses so user can observe change*)
             ANSITerminal.erase Above;
             ANSITerminal.set_cursor 1 1;
             print_endline ("Current move: " ^ string_of_int i);
             print_endline
               ("Current player: " ^ player_name (((i + 1) mod 2) + 1));
-            Board.draw b;
+            Board.draw b (((i + 1) mod 2) + 1);
             print_endline
               "Enter your next move, or type [help], [instructions], or [exit].";
             let input = String.lowercase_ascii (read_line ()) in
@@ -134,33 +136,10 @@ let rec run_loop mode b i =
                 run_help ();
                 return ();
                 run_loop mode b i
-            | "1"
-            | "2"
-            | "3"
-            | "4"
-            | "5"
-            | "6"
-            | "8"
-            | "9"
-            | "10"
-            | "11"
-            | "12"
-            | "13" ->
-                let valid_pit_for_player pit player =
-                  match player with
-                  | 1 -> pit >= 1 && pit <= 6
-                  | 2 -> pit >= 8 && pit <= 13
-                  | _ -> false
-                in
-                let pit = int_of_string input in
+            | "1" | "2" | "3" | "4" | "5" | "6" ->
                 let current_player = ((i + 1) mod 2) + 1 in
-                if not (valid_pit_for_player pit current_player) then (
-                  print_endline
-                    "It is not your turn. A a pit from the other side board is \
-                     expected.";
-                  return ();
-                  run_loop mode b i)
-                else if Board.move_marbles b pit current_player then
+                let pit = (7 * current_player) - int_of_string input in
+                if Board.move_marbles b pit current_player then
                   run_loop mode b i
                 else run_loop mode b (i + 1)
             | "7" | "0" ->
@@ -192,7 +171,7 @@ let rec run_loop mode b i =
   | Some player_num ->
       ANSITerminal.erase Above;
       ANSITerminal.set_cursor 1 1;
-      Board.draw b;
+      Board.draw b 3;
       print_endline (player_name player_num ^ " won!");
       exit 0
 
