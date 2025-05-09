@@ -124,8 +124,6 @@ let rec run_loop mode b i =
 
             ANSITerminal.print_string [ ANSITerminal.Bold ]
               ("Current player: " ^ player_name (((i + 1) mod 2) + 1) ^ "\n");
-            (* print_endline ("Current player: " ^ player_name (((i + 1) mod 2)
-               + 1)); *)
             Board.draw b (((i + 1) mod 2) + 1);
             print_endline
               "Enter your next move, or type [help], [instructions], or [exit].";
@@ -147,7 +145,7 @@ let rec run_loop mode b i =
                 else run_loop mode b (i + 1)
             | "7" | "0" ->
                 print_endline
-                  "You can't move marbles from a mancala pit. Please select \
+                  "You can't move marbles from a mancala pit. Please select \ 
                    another pit.";
                 return ();
                 run_loop mode b i

@@ -109,10 +109,13 @@ let draw (board : t) player =
   in
   (* mancala at 0*)
   let pit_0 = get_pit 0 board in
-    ANSITerminal.print_string [if player = 1 then ANSITerminal.black else ANSITerminal.Bold]
-    ("\t -------------\n") ;
+  ANSITerminal.print_string
+    [ (if player = 1 then ANSITerminal.black else ANSITerminal.Bold) ]
+    "\t -------------\n";
   for x = 0 to 4 do
-    ANSITerminal.print_string [if player = 1 then ANSITerminal.black else ANSITerminal.Bold] ("\t|            |");
+    ANSITerminal.print_string
+      [ (if player = 1 then ANSITerminal.black else ANSITerminal.Bold) ]
+      "\t|            |";
     flush stdout;
     print_string "\027[9D";
     (* ESC [ 3 D — cursor left 3 *)
@@ -126,15 +129,18 @@ let draw (board : t) player =
     flush stdout;
     print_newline ()
   done;
-  ANSITerminal.print_string [if player = 1 then ANSITerminal.black else ANSITerminal.Bold]
-  ("\t -------------\n") ;
+  ANSITerminal.print_string
+    [ (if player = 1 then ANSITerminal.black else ANSITerminal.Bold) ]
+    "\t -------------\n";
 
   (*inner pits*)
   let p1_pit_index = ref 13 in
   let p2_pit_index = ref 1 in
   while !p1_pit_index > 7 && !p2_pit_index < 7 do
     print_endline
-      ( (if player = 1 then string_of_int (7 - !p2_pit_index) else "") ^ "\t\t " ^  (if player = 2 then string_of_int (14 - !p1_pit_index) else ""));
+      ((if player = 1 then string_of_int (7 - !p2_pit_index) else "")
+      ^ "\t\t "
+      ^ if player = 2 then string_of_int (14 - !p1_pit_index) else "");
     let p1_marbles = get_pit !p1_pit_index board in
     let p2_marbles = get_pit !p2_pit_index board in
     print_endline " -----------\t -----------";
@@ -164,10 +170,13 @@ let draw (board : t) player =
 
   (*mancala at 7*)
   let pit_7 = get_pit 7 board in
-  ANSITerminal.print_string [if player = 1 then ANSITerminal.Bold else ANSITerminal.black]
-    ("\t -------------\n") ;
+  ANSITerminal.print_string
+    [ (if player = 1 then ANSITerminal.Bold else ANSITerminal.black) ]
+    "\t -------------\n";
   for x = 0 to 4 do
-    ANSITerminal.print_string [if player = 1 then ANSITerminal.Bold else ANSITerminal.black] ("\t|            |");
+    ANSITerminal.print_string
+      [ (if player = 1 then ANSITerminal.Bold else ANSITerminal.black) ]
+      "\t|            |";
     flush stdout;
     print_string "\027[9D";
     (* ESC [ 3 D — cursor left 3 *)
@@ -181,9 +190,9 @@ let draw (board : t) player =
     flush stdout;
     print_newline ()
   done;
-  ANSITerminal.print_string [if player = 1 then ANSITerminal.Bold else ANSITerminal.black]
-  ("\t -------------\n")
-
+  ANSITerminal.print_string
+    [ (if player = 1 then ANSITerminal.Bold else ANSITerminal.black) ]
+    "\t -------------\n"
 
 (*[display_marble_drop position marble board] displays what dropping [marble]
   into its correct pit looks like*)
@@ -287,19 +296,24 @@ let move_marbles (board : t) pos player =
           p1
           && (new_pos >= 1 && new_pos <= 6)
           && marbles_at_pos new_pos board = 1
+          && marbles_at_pos (14 - new_pos) board > 0
           || p2
              && (new_pos >= 8 && new_pos <= 13)
              && marbles_at_pos new_pos board = 1
+             && marbles_at_pos (14 - new_pos) board > 0
         then begin
           let mancala_index = if p1 then 7 else 0 in
           Lwt_main.run (Lwt.bind (Lwt_unix.sleep 0.5) (fun () -> Lwt.return ()));
           board.board <-
-            MancalaBoard.add mancala_index (*captured stones + stone that landed in the empty hole added to player's mancala*)
+            MancalaBoard.add mancala_index
+              (*captured stones + stone that landed in the empty hole added to
+                player's mancala*)
               (MancalaBoard.find mancala_index board.board
-              @ MancalaBoard.find (14 - new_pos) board.board @ MancalaBoard.find (14 - new_pos) board.board)
+              @ MancalaBoard.find (14 - new_pos) board.board
+              @ MancalaBoard.find (14 - new_pos) board.board)
               board.board;
           board.board <- MancalaBoard.add (14 - new_pos) [] board.board;
-          board.board <- MancalaBoard.add new_pos [] board.board; 
+          board.board <- MancalaBoard.add new_pos [] board.board;
           draw board player;
           (* Redraw the board after capture *)
           false
