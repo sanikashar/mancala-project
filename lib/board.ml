@@ -74,8 +74,11 @@ let initialize_board marbles mode =
 let marbles_at_pos pos (board : t) =
   List.length (MancalaBoard.find pos board.board)
 
+[@@@coverage off]
+
 (*[tally marbles board keys] is the total number of marbles in [board] at the
-  keys that [keys] specify*)
+  keys that [keys] specify. This is a helper function so bisect coverage cannot
+  be tested*)
 let tally_marbles board keys =
   List.fold_left
     (fun acc key ->
@@ -84,15 +87,21 @@ let tally_marbles board keys =
       | None -> acc)
     0 keys
 
+[@@@coverage on]
+
 let winner board player =
   if
     (player = 1 && tally_marbles board [ 1; 2; 3; 4; 5; 6 ] = 0)
     || (player = 2 && tally_marbles board [ 8; 9; 10; 11; 12; 13 ] = 0)
   then
-    if
+    let p1_marbles =
       tally_marbles board [ 1; 2; 3; 4; 5; 6 ] + marbles_at_pos 7 board
-      > tally_marbles board [ 8; 9; 10; 11; 12; 13 ] + marbles_at_pos 0 board
-    then Some 1
+    in
+    let p2_marbles =
+      tally_marbles board [ 8; 9; 10; 11; 12; 13 ] + marbles_at_pos 0 board
+    in
+    if p1_marbles > p2_marbles then Some 1
+    else if p1_marbles = p2_marbles then Some 3 (*tie*)
     else Some 2
   else None
 

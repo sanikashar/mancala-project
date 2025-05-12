@@ -20,9 +20,10 @@ val move_marbles : t -> int -> int -> bool
 
 val winner : t -> int -> int option
 (**[winner board player] is the player number of the game's winner, [Some 1] or
-   [Some 2]. The game ends when on [player]'s turn, they do not have any marbles
-   to move. The player with the most marbles in their pits and mancala combined
-   then wins the game. If there is no winner yet, the function returns [None]*)
+   [Some 2]. [winner] returns [Some 3] if there is a tie. The game ends when on
+   [player]'s turn, they do not have any marbles to move. The player with the
+   most marbles in their pits and mancala combined then wins the game. If there
+   is no winner yet, the function returns [None]*)
 
 val draw : t -> int -> unit
 (**[draw board player] is the birdseye view of a mancala board. If [player] is 1
