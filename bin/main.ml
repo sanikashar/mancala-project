@@ -19,7 +19,7 @@ let player_name x = if x = 1 then !player_1 else !player_2
 (**[return ()] provides gives user the option to resume play of a paused game or
    exit*)
 let rec return () =
-  print_endline
+  ANSITerminal.print_string [ ANSITerminal.Bold ]
     "\n\
      Would you like to return to your game? Type [yes] if so, or [no] to exit: ";
   let input = String.lowercase_ascii (read_line ()) in
@@ -28,9 +28,9 @@ let rec return () =
 (**[run_instructions ()] prints mancala's terminology, rules, and basic
    game-play information*)
 let run_instructions () =
+  ANSITerminal.print_string [ ANSITerminal.Bold ] "\nInstructions:";
   print_endline
-    "\n\
-     Instructions:\n\n\
+    "\n\n\
      Setup and terminology- A pit is a 'hole' on the board that can store \
      marbles. A mancala is the final pit on either side of the board. Once a \
      marble enters a mancala, it cannot be moved. Each player has their own \
@@ -47,6 +47,7 @@ let run_instructions () =
 (**[run_help ()] prints a help message for users confused about how to use
    terminal to play the game *)
 let run_help () =
+  ANSITerminal.print_string [ ANSITerminal.Bold ] "\nHow to play:\n";
   print_endline
     "To select a pit, enter the index of the pit. For example, to select pit \
      four, enter [4].\n\
@@ -56,24 +57,27 @@ let run_help () =
    (human vs human or human vs computer), player names, and the level of
    difficulty the computer operates at (if applicable)*)
 let rec choose_game_difficulty () =
-  print_endline "\nPlease select your game opponent:";
+  ANSITerminal.print_string [ ANSITerminal.Bold ]
+    "\nPlease select your game opponent:\n";
   print_endline " [1] Human vs Human";
   print_endline " [2] Human vs Computer";
   match String.trim (read_line ()) with
   | "1" ->
-      print_string "\nEnter player 1's name: ";
+      ANSITerminal.print_string [ ANSITerminal.Bold ]
+        "\nEnter player 1's name: ";
       let p1 = read_line () in
-      print_string "Enter player 2's name: ";
+      ANSITerminal.print_string [ ANSITerminal.Bold ] "Enter player 2's name: ";
       let p2 = read_line () in
       player_1 := p1;
       player_2 := p2;
       HvH
   | "2" ->
-      print_string "\nEnter your name: ";
+      ANSITerminal.print_string [ ANSITerminal.Bold ] "\nEnter your name: ";
       let p1 = read_line () in
       player_1 := p1;
       player_2 := "Computer";
-      print_endline "\nSelect your difficulty: [easy], [medium], or [hard]:";
+      ANSITerminal.print_string [ ANSITerminal.Bold ]
+        "\nSelect your difficulty: [easy], [medium], or [hard]:";
       let d =
         match String.lowercase_ascii (read_line ()) with
         | "easy" -> Easy
@@ -162,6 +166,7 @@ let rec run_loop mode b i =
             | Exit ->
                 print_endline "Exiting now.";
                 exit 0
+            | Invalid_argument m -> print_endline m
             | _ ->
                 print_endline "An error occurred.";
                 return ();
@@ -171,7 +176,7 @@ let rec run_loop mode b i =
     end
   | Some player_num ->
       ANSITerminal.erase Above;
-      ANSITerminal.set_cursor 1 1;
+      ANSITerminal.set_cursor 0 0;
       Board.draw b 3;
       if player_num = 3 then print_endline "Tie! No winner"
       else print_endline (player_name player_num ^ " won!");
@@ -181,37 +186,34 @@ let rec run_loop mode b i =
    mode (Classic, Avalanche, or Capture) the user wants and how many marbles
    will be used *)
 let create_board () =
-  print_endline "\nBoard Setup:";
+  ANSITerminal.print_string [ ANSITerminal.Bold ] "\nBoard Setup:";
   let rec choose_mode () =
+    ANSITerminal.print_string [ ANSITerminal.Bold ] "\nChoose your game mode:";
     print_endline
-      "\n\
-       Choose your game mode:\n\
-      \ [1] Classic\n\
-      \ [2] Avalanche\n\
-      \ [3] Capture\n\
-      \ [i] More Information.";
+      "\n [1] Classic\n [2] Avalanche\n [3] Capture\n [i] More Information.";
     let input = String.lowercase_ascii (read_line ()) in
     match input with
     | "1" -> "classic"
     | "2" -> "avalanche"
     | "3" -> "capture"
     | "i" ->
+        ANSITerminal.print_string [ ANSITerminal.Bold ] "\nClassic Mode:\n";
         print_endline
-          "\n\
-           Classic Mode:\n\
-           You get an extra turn only if your last marble lands in your own \
-           Mancala. You may only move marbles from your own pits.\n\n\
-           Avalanche Mode:\n\
-           You continue playing as long as your last marble lands in a \
+          "You get an extra turn only if your last marble lands in your own \
+           Mancala. You may only move marbles from your own pits.\n";
+        ANSITerminal.print_string [ ANSITerminal.Bold ] "Avalanche Mode:\n";
+        print_endline
+          "You continue playing as long as your last marble lands in a \
            non-empty pit—this includes pits on your opponent's side. If your \
            last marble lands in a Mancala containing multiple marbles, you \
            must choose another pit from your own side and keep playing, \
-           following the same avalanche rule.\n\n\
-           Capture Mode:\n\
-           If your last marble lands in your Mancala, you get an extra turn. \
-           If it lands in an empty pit on your side, you capture all marbles \
-           directly opposite that pit. The captured marbles, along with your \
-           last marble, are added to your Mancala.\n\n";
+           following the same avalanche rule.\n";
+        ANSITerminal.print_string [ ANSITerminal.Bold ] "Capture Mode:\n";
+        print_endline
+          "If your last marble lands in your Mancala, you get an \
+           extra turn. If it lands in an empty pit on your side, you capture \
+           all marbles directly opposite that pit. The captured marbles, along \
+           with your last marble, are added to your Mancala.\n\n";
         choose_mode ()
     | "exit" ->
         print_endline "Exiting now.";
@@ -223,8 +225,8 @@ let create_board () =
         choose_mode ()
   in
   let rec choose_num () =
-    print_endline
-      "How many marbles would you like to play with? Choose [12], [24], or \
+    ANSITerminal.print_string [ ANSITerminal.Bold ]
+      "\nHow many marbles would you like to play with? Choose [12], [24], or \
        [48]. ";
     let input = String.lowercase_ascii (read_line ()) in
     match input with
@@ -244,33 +246,41 @@ let create_board () =
 (**[run_welcome ()] welcomes the user to the game and provides the option to
    play, get help, read mancala instructions, or exit *)
 let rec run_welcome () =
+  ANSITerminal.print_string [ ANSITerminal.Bold ] "Would you like to\n";
   print_endline
-    "\n\
-     Type [play] to start a game, [instructions] to learn how to play mancala, \
-     or [help] to learn our commands! Type [exit] at any point to stop the \
-     game";
+    "[1] Start a new game.\n\
+     [2] Start a server game.\n\
+     [3] Learn our commands.\n\
+     [4] Review the rules of Mancala.\n\
+     [5] Exit.";
   match String.lowercase_ascii (read_line ()) with
-  | "play" ->
+  | "1" ->
       let m = choose_game_difficulty () in
       let b = create_board () in
       run_loop m b 1;
       run_welcome ()
-  | "help" ->
+  | "2" -> ()
+  | "3" ->
       run_help ();
       run_welcome ()
-  | "instructions" ->
+  | "4" ->
       run_instructions ();
       run_welcome ()
-  | "exit" ->
-      print_endline "Exiting now.";
+  | "5" ->
+      print_endline "Exiting now!";
       exit 0
   | _ ->
-      print_endline "We did not recognize that command. Running welcome again.";
+      ANSITerminal.print_string [ ANSITerminal.Bold ]
+        "We did not recognize that command. Please choose from the list of \
+         options.";
       run_welcome ()
 
 (**[()] runs the driver *)
 
 let () =
+  ANSITerminal.resize 80 100;
+  ANSITerminal.erase Above;
+  ANSITerminal.set_cursor 0 0;
   ANSITerminal.print_string
     [ ANSITerminal.Bold; ANSITerminal.magenta ]
     "Welcome to (Professor) Mohan's Mancala Mania!\n";
