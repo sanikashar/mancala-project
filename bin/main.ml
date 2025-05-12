@@ -173,7 +173,8 @@ let rec run_loop mode b i =
       ANSITerminal.erase Above;
       ANSITerminal.set_cursor 1 1;
       Board.draw b 3;
-      print_endline (player_name player_num ^ " won!");
+      if player_num = 3 then print_endline "Tie! No winner"
+      else print_endline (player_name player_num ^ " won!");
       exit 0
 
 (**[create_board ()] create a board based on user input regarding which game
