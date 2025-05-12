@@ -228,6 +228,8 @@ let rec move_helper_lwt position marbles_remaining board_acc player =
 let move_marbles (board : t) pos player =
   if pos > 13 || pos < 0 then invalid_arg "Position does not exist on board"
   else if pos = 0 || pos = 7 then invalid_arg "Cannot move marbles from a store"
+  else if marbles_at_pos pos board = 0 then
+    invalid_arg ("Pit " ^ string_of_int pos ^ " is empty.")
   else
     (*[marbles_list p b] is the list of marbles at [p] in [b]*)
     let marbles_list p b = MancalaBoard.find p b.board in
