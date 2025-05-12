@@ -28,3 +28,14 @@ val draw : t -> int -> unit
 (**[draw board player] is the birdseye view of a mancala board. If [player] is 1
    or 2, numbers corresponding to the pit the user may want to choose from
    appear *)
+
+val tally_marbles : t -> int list -> int
+(**[tally_marbles board pits] returns the total number of marbles across the
+   given pit indices *)
+
+val get_pit : int -> t -> Marble.t list
+(**[get_pit pos board] returns the list of marbles in pit [pos] on [board] *)
+
+val random_color : unit -> string
+(**[random_color ()] returns one of ["red"; "yellow"; "green"; "blue"] based on
+   randomness *)

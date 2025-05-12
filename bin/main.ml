@@ -145,8 +145,8 @@ let rec run_loop mode b i =
                 else run_loop mode b (i + 1)
             | "7" | "0" ->
                 print_endline
-                  "You can't move marbles from a mancala pit. Please select \ 
-                   another pit.";
+                  "You can't move marbles from a mancala pit. Please select  \n\
+                  \                   another pit.";
                 return ();
                 run_loop mode b i
             | "exit" -> raise Exit
@@ -270,6 +270,7 @@ let rec run_welcome () =
 (**[()] runs the driver *)
 
 let () =
-  ANSITerminal.print_string [ ANSITerminal.Bold; ANSITerminal.magenta]
+  ANSITerminal.print_string
+    [ ANSITerminal.Bold; ANSITerminal.magenta ]
     "Welcome to (Professor) Mohan's Mancala Mania!\n";
   run_welcome ()
