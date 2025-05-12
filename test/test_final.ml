@@ -23,34 +23,46 @@ let test_skeleton msg expected real =
 let marble_count msg expected reality =
   msg >:: fun _ -> assert_equal expected reality ~printer:string_of_int
 
+(**[test_draw_red] makes sure that creating a red marble and drawing it produces
+   the correct escape sequence for red**)
 let test_draw_red _ =
   let m = create_marble 0 "red" in
   let expected = "\027[31m◉\027[0m" in
   assert_equal expected (draw_marble m)
     ~msg:"Drawing a\n   red marble should have the correct escape sequence"
 
+(**[test_draw_blue] makes sure that creating a blue marble and drawing it
+   produces the correct escape sequence for blue**)
 let test_draw_blue _ =
   let m = create_marble 0 "blue" in
   let expected = "\027[34m◉\027[0m" in
   assert_equal expected (draw_marble m)
     ~msg:"Drawing a\n   blue marble should have the correct escape sequence"
 
+(**[test_draw_green] makes sure that creating a green marble and drawing it
+   produces the correct escape sequence for green**)
 let test_draw_green _ =
   let m = create_marble 0 "green" in
   let expected = "\027[32m◉\027[0m" in
   assert_equal expected (draw_marble m)
     ~msg:"Drawing a\n   green marble should have the correct escape sequence"
 
+(**[test_draw_yellow] makes sure that creating a yellow marble and drawing it
+   produces the correct escape sequence for yellow**)
 let test_draw_yellow _ =
   let m = create_marble 0 "yellow" in
   let expected = "\027[33m◉\027[0m" in
   assert_equal expected (draw_marble m)
     ~msg:"Drawing a\n   yellow marble should have the correct escape sequence"
 
+(**[test_invalid_color] makes sure that creating a marble of an unknown color
+   makes an error occur**)
 let test_invalid_color _ =
   assert_raises (Failure "Unknown color: purple") (fun () ->
       ignore (create_marble 0 "purple"))
 
+(**[test_move_forward] verifies that calling move_forward on a marble does not
+   change its drawing**)
 let test_move_forward _ =
   let m = create_marble 0 "red" in
   let drawing_before = draw_marble m in
@@ -277,6 +289,17 @@ let test_capture_recursive _ =
   assert_bool "First capture-mode move returned bool" (r1 = true || r1 = false);
   assert_bool "Second capture-mode move returned bool" (r2 = true || r2 = false)
 
+(**[test_capture_exact] In Capture mode with 12 marbles, the correct sequence of
+   moves will call the capture branch*)
+let test_capture_exact _ =
+  let b = Board.initialize_board 12 "capture" in
+  ignore (Board.move_marbles b 3 1);
+  let extra = Board.move_marbles b 2 1 in
+  assert_bool "capture returns false" (extra = false);
+  assert_equal 0 (Board.marbles_at_pos 3 b);
+  assert_equal 0 (Board.marbles_at_pos 11 b);
+  assert_bool "store increased by capture" (Board.marbles_at_pos 7 b > 0)
+
 (**Tests checking functionality of board, computer, and marble.*)
 let all_tests =
   "test suite for\n   board"
@@ -360,6 +383,7 @@ let all_tests =
          "test_capture_extra_turn" >:: test_capture_extra_turn;
          "test_avalanche_recursive" >:: test_avalanche_recursive;
          "test_capture_recursive" >:: test_capture_recursive;
+         "test_capture_exact" >:: test_capture_exact;
        ]
 
 let _ = run_test_tt_main all_tests
