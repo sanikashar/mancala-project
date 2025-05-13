@@ -89,7 +89,7 @@ let rec choose_game_difficulty () =
       in
       HvC d
   | "exit" ->
-      print_endline "Exiting now.";
+      print_endline "Exiting now."; 
       exit 0
   | _ ->
       print_endline "Invalid choice, please enter 1 or 2.";
