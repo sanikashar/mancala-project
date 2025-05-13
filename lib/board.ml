@@ -85,29 +85,41 @@ let tally_marbles board keys =
       | None -> acc)
     0 keys
 
+(*[get_pit pos board] is the pit at [pos] in [board]*)
+let get_pit pos board = MancalaBoard.find pos board.board
+
+let marbles_to_mancala board keys mancala_i =
+  List.iter
+    (fun index ->
+      let marbles = get_pit index board in
+      board.board <- MancalaBoard.add index [] board.board;
+      board.board <-
+        MancalaBoard.add mancala_i
+          (get_pit mancala_i board @ marbles)
+          board.board)
+    keys
+
 let winner board player =
   if
     (player = 1 && tally_marbles board [ 1; 2; 3; 4; 5; 6 ] = 0)
     || (player = 2 && tally_marbles board [ 8; 9; 10; 11; 12; 13 ] = 0)
-  then
-    let p1_marbles =
-      tally_marbles board [ 1; 2; 3; 4; 5; 6 ] + marbles_at_pos 7 board
-    in
-    let p2_marbles =
-      tally_marbles board [ 8; 9; 10; 11; 12; 13 ] + marbles_at_pos 0 board
-    in
+  then (
+    marbles_to_mancala board [ 1; 2; 3; 4; 5; 6 ] 7;
+    marbles_to_mancala board [ 8; 9; 10; 11; 12; 13 ] 0;
+
+    let p1_marbles = marbles_at_pos 7 board in
+    let p2_marbles = marbles_at_pos 0 board in
+
     if p1_marbles > p2_marbles then Some 1
     else if p1_marbles = p2_marbles then Some 3 (*tie*)
     else Some 2
+  )
   else None
-
-(*[get_pit pos board] is the pit at [pos] in [board]*)
-let get_pit pos board = MancalaBoard.find pos board.board
 
 let draw (board : t) player =
   ANSITerminal.set_cursor 0 3;
   ANSITerminal.erase Below;
-  let draw_marble marbles index =
+  let draw_marble marbles index = 
     if index < List.length marbles then
       print_string (Marble.draw_marble (List.nth marbles index))
     else print_string " " (* Empty space if no marble at this index *)
@@ -243,7 +255,8 @@ let move_marbles (board : t) pos player =
     (*[get_new_pos pos count] is the pit index of the last marble to be
       dropped*)
     let rec get_new_pos pos count =
-      if player = 1 && (pos + count) > 13 || player = 2 && (pos+count) > 20 then (pos + count) mod 14 + 1
+      if (player = 1 && pos + count > 13) || (player = 2 && pos + count > 20)
+      then ((pos + count) mod 14) + 1
       else (pos + count) mod 14
     in
 
@@ -302,7 +315,7 @@ let move_marbles (board : t) pos player =
                 player's mancala*)
               (MancalaBoard.find mancala_index board.board
               @ MancalaBoard.find (14 - new_pos) board.board
-              @ MancalaBoard.find (14 - new_pos) board.board)
+              @ MancalaBoard.find (new_pos) board.board)
               board.board;
           board.board <- MancalaBoard.add (14 - new_pos) [] board.board;
           board.board <- MancalaBoard.add new_pos [] board.board;
