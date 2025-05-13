@@ -74,8 +74,6 @@ let initialize_board marbles mode =
 let marbles_at_pos pos (board : t) =
   List.length (MancalaBoard.find pos board.board)
 
-[@@@coverage off]
-
 (*[tally marbles board keys] is the total number of marbles in [board] at the
   keys that [keys] specify. This is a helper function so bisect coverage cannot
   be tested*)
@@ -86,8 +84,6 @@ let tally_marbles board keys =
       | Some marbles -> acc + List.length marbles
       | None -> acc)
     0 keys
-
-[@@@coverage on]
 
 let winner board player =
   if
@@ -153,20 +149,19 @@ let draw (board : t) player =
     let p1_marbles = get_pit !p1_pit_index board in
     let p2_marbles = get_pit !p2_pit_index board in
     print_endline " -----------\t -----------";
-
     for j = 0 to 2 do
       print_string "|            | |            |";
       flush stdout;
-      print_string "\027[9D";
+      print_string "\027[8D";
       (* ESC [ 3 D — cursor left 3 *)
-      let row_index = j * 4 in
-      for c1 = 0 to 3 do
+      let row_index = j * 6 in
+      for c1 = 0 to 5 do
         draw_marble p1_marbles (row_index + c1)
       done;
       flush stdout;
-      print_string "\027[19D";
+      print_string "\027[22D";
       (* ESC [ 3 D — cursor left 3 *)
-      for c2 = 0 to 3 do
+      for c2 = 0 to 5 do
         draw_marble p2_marbles (row_index + c2)
       done;
       flush stdout;
@@ -248,8 +243,7 @@ let move_marbles (board : t) pos player =
     (*[get_new_pos pos count] is the pit index of the last marble to be
       dropped*)
     let rec get_new_pos pos count =
-      if player = 1 && (pos + count) mod 14 = 0 then 1
-      else if player = 2 && pos + count = 8 then 9
+      if player = 1 && (pos + count) > 13 || player = 2 && (pos+count) > 20 then (pos + count) mod 14 + 1
       else (pos + count) mod 14
     in
 
