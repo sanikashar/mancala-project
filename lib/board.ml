@@ -244,9 +244,14 @@ let move_marbles (board : t) pos player =
     let marbles_list p b = MancalaBoard.find p b.board in
     (*[new_board p b] is [b] with the pit at [p] emptied*)
     let new_board p b = MancalaBoard.add p [] b.board in
-    (*[get_new_pos marbles_moved old_pos] is the pit index of the last marble to
-      be dropped*)
-    let get_new_pos marbles_moved old_pos = (old_pos + marbles_moved) mod 14 in
+
+    (*[get_new_pos pos count] is the pit index of the last marble to be
+      dropped*)
+    let rec get_new_pos pos count =
+      if player = 1 && (pos + count) mod 14 = 0 then 1
+      else if player = 2 && pos + count = 8 then 9
+      else (pos + count) mod 14
+    in
 
     let p1 = if pos >= 1 && pos <= 6 then true else false in
     let p2 = if pos >= 8 && pos <= 13 then true else false in
@@ -264,36 +269,18 @@ let move_marbles (board : t) pos player =
         if (p1 && new_pos = 7) || (p2 && new_pos = 0) then true else false
     | Avalanche ->
         let rec move_avalanche_lwt p b =
-          let new_pos = get_new_pos (marbles_at_pos p b) p in
-          if new_pos = 0 || new_pos = 7 then begin
-            Lwt_main.run
-              (Lwt.bind
-                 (move_helper_lwt p (marbles_list p b) (new_board p b) player)
-                 (fun new_board_state ->
-                   b.board <- new_board_state;
-                   Lwt.return ()));
-            true
-          end
-          else if marbles_at_pos new_pos b = 0 then begin
-            Lwt_main.run
-              (Lwt.bind
-                 (move_helper_lwt p (marbles_list p b) (new_board p b) player)
-                 (fun new_board_state ->
-                   b.board <- new_board_state;
-                   Lwt.return ()));
-            false
-          end
-          else begin
-            Lwt_main.run
-              (Lwt.bind
-                 (move_helper_lwt p (marbles_list p b) (new_board p b) player)
-                 (fun new_board_state ->
-                   b.board <- new_board_state;
-                   Lwt.return ()));
-            move_avalanche_lwt new_pos b
-          end
+          let marbles = MancalaBoard.find p b.board in
+          let temp_board = MancalaBoard.add p [] b.board in
+          let new_avalance_pos = get_new_pos p (List.length marbles) in
+          Lwt.bind (move_helper_lwt p marbles temp_board player)
+            (fun new_board_state ->
+              b.board <- new_board_state;
+              let landed = new_avalance_pos in
+              if landed = 0 || landed = 7 then Lwt.return true
+              else if marbles_at_pos landed b = 1 then Lwt.return false
+              else move_avalanche_lwt landed b)
         in
-        move_avalanche_lwt pos board
+        Lwt_main.run (move_avalanche_lwt pos board)
     | Capture ->
         Lwt_main.run
           (Lwt.bind

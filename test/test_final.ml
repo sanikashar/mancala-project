@@ -13,12 +13,6 @@ let printer board = Board.draw
 let test_skeleton msg expected real =
   msg >:: fun _ -> assert_equal expected real
 
-(* (**[get_winner msg expected input] tests the functionality of [winner] from
-   [Board] on [input]*) let get_winner msg expected input = let result =
-   Board.winner input in msg >:: fun _ -> assert_equal expected result
-   ~printer:(fun x -> match x with |None -> "none" |Some x -> string_of_int
-   x) *)
-
 (**[marble_count ]*)
 let marble_count msg expected reality =
   msg >:: fun _ -> assert_equal expected reality ~printer:string_of_int
@@ -300,6 +294,18 @@ let test_capture_exact _ =
   assert_equal 0 (Board.marbles_at_pos 11 b);
   assert_bool "store increased by capture" (Board.marbles_at_pos 7 b > 0)
 
+let winner_capture_p1 _ = 
+  let b = Board.initialize_board 12 "capture" in
+  ignore (Board.move_marbles b 6 1);
+  ignore (Board.move_marbles b 5 1);
+  ignore (Board.move_marbles b 13 2);
+  ignore (Board.move_marbles b 12 2);
+  ignore (Board.move_marbles b 4 1);
+  ignore (Board.move_marbles b 11 2);
+  ignore (Board.move_marbles b 3 1);
+  assert_equal (Some 1) (Board.winner b 2)
+
+
 (**Tests checking functionality of board, computer, and marble.*)
 let all_tests =
   "test suite for\n   board"
@@ -314,20 +320,6 @@ let all_tests =
             position 0"
            0
            (Board.marbles_at_pos 0 (basic_board ()));
-         (* get_winner
-   "[get_winner] is None if there is no winner yet" None (basic_board ()); *)
-         (*
-   (let basic_board = basic_board () in marble_count "After moving the marbles
-   from any small pit position, that \ position will have zero marbles" 0
-   (Board.move_marbles basic_board 1; Board.marbles_at_pos 1 basic_board)); (
-   "After moving marbles from the default position, the sebsequent \ pits will
-   have 5 marbles and any large pits will have 1 marble" >:: fun _ -> let
-   basic_board = basic_board () in assert_equal 5 (Board.move_marbles
-   basic_board 12; Board.marbles_at_pos 13 basic_board) ~printer:string_of_int;
-   assert_equal 1 (Board.marbles_at_pos 0 basic_board) ~printer:string_of_int;
-   assert_equal 5 (Board.marbles_at_pos 1 basic_board) ~printer:string_of_int;
-   assert_equal 5 (Board.marbles_at_pos 2 basic_board) ~printer:string_of_int );
-   *)
          ( "Initializing a board with an amount of marbles that is not a  \
             multiple\n\
            \   of 12 will throw an exception"
@@ -384,6 +376,7 @@ let all_tests =
          "test_avalanche_recursive" >:: test_avalanche_recursive;
          "test_capture_recursive" >:: test_capture_recursive;
          "test_capture_exact" >:: test_capture_exact;
+         "test_winner_capture_p1" >:: winner_capture_p1;
        ]
 
 let _ = run_test_tt_main all_tests
