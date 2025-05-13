@@ -294,6 +294,8 @@ let test_capture_exact _ =
   assert_equal 0 (Board.marbles_at_pos 11 b);
   assert_bool "store increased by capture" (Board.marbles_at_pos 7 b > 0)
 
+(**[winner_capture] in Capture mode with 12 marbles, the correct sequence of
+   moves will let player 1 win*)
 let winner_capture _ =
   let b = Board.initialize_board 12 "capture" in
   ignore (Board.move_marbles b 6 1);
@@ -305,6 +307,8 @@ let winner_capture _ =
   ignore (Board.move_marbles b 3 1);
   assert_equal (Some 1) (Board.winner b 2)
 
+(**[winner_capture] in Avalanche mode with 12 marbles, the correct sequence of
+   moves will result in a tie*)
 let winner_avalanche_tie _ =
   let b = Board.initialize_board 12 "avalanche" in
   ignore (Board.move_marbles b 3 1);
@@ -325,6 +329,8 @@ let winner_avalanche_tie _ =
   ignore (Board.move_marbles b 3 1);
   assert_equal (Some 3) (Board.winner b 2)
 
+(**[winner_capture] in Classic mode with 12 marbles, the correct sequence of
+   moves will let player 1 win*)
 let winner_classic _ =
   let b = Board.initialize_board 12 "classic" in
   ignore (Board.move_marbles b 6 1);
