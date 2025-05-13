@@ -294,8 +294,8 @@ let test_capture_exact _ =
   assert_equal 0 (Board.marbles_at_pos 11 b);
   assert_bool "store increased by capture" (Board.marbles_at_pos 7 b > 0)
 
-(**[winner_capture] in Capture mode with 12 marbles, the correct sequence of
-   moves will let player 1 win*)
+(**[winner_capture] tests the correct sequence of moves in capture mode with 12
+   marbles to make player 1 win*)
 let winner_capture _ =
   let b = Board.initialize_board 12 "capture" in
   ignore (Board.move_marbles b 6 1);
@@ -307,8 +307,8 @@ let winner_capture _ =
   ignore (Board.move_marbles b 3 1);
   assert_equal (Some 1) (Board.winner b 2)
 
-(**[winner_capture] in Avalanche mode with 12 marbles, the correct sequence of
-   moves will result in a tie*)
+(**[winner_avalanche_tie] tests the correct sequence of moves in avalanche mode
+   with 12 marbles to make a tie occur*)
 let winner_avalanche_tie _ =
   let b = Board.initialize_board 12 "avalanche" in
   ignore (Board.move_marbles b 3 1);
@@ -329,9 +329,9 @@ let winner_avalanche_tie _ =
   ignore (Board.move_marbles b 3 1);
   assert_equal (Some 3) (Board.winner b 2)
 
-(**[winner_capture] in Classic mode with 12 marbles, the correct sequence of
-   moves will let player 1 win*)
-let winner_classic _ =
+(**[winner_classic_player1] tests the correct sequence of moves in classic mode
+   with 12 marbles to make player 1 win*)
+let winner_classic_player1 _ =
   let b = Board.initialize_board 12 "classic" in
   ignore (Board.move_marbles b 6 1);
   ignore (Board.move_marbles b 5 2);
@@ -361,6 +361,8 @@ let winner_classic _ =
   ignore (Board.move_marbles b 4 1);
   assert_equal (Some 1) (Board.winner b 2)
 
+(**[no_winner_yet] ensures a winner is not called on an empty board or a board
+   that still has marbles in small pits*)
 let no_winner_yet _ =
   let b = Board.initialize_board 12 "classic" in
   assert_equal None (Board.winner b 2);
@@ -370,6 +372,40 @@ let no_winner_yet _ =
   ignore (Board.move_marbles b 12 2);
   ignore (Board.move_marbles b 1 1);
   assert_equal None (Board.winner b 2)
+
+(**[winner_classic_player2] tests the correct sequence of moves in capture mode
+   with 12 marbles to make player 1 win*)
+let winner_classic_player2 _ =
+  let b = Board.initialize_board 12 "classic" in
+  ignore (Board.move_marbles b 1 1);
+  ignore (Board.move_marbles b 13 2);
+  ignore (Board.move_marbles b 12 2);
+  ignore (Board.move_marbles b 3 1);
+  ignore (Board.move_marbles b 11 2);
+  ignore (Board.move_marbles b 4 1);
+  ignore (Board.move_marbles b 10 2);
+  ignore (Board.move_marbles b 5 1);
+  ignore (Board.move_marbles b 2 1);
+  ignore (Board.move_marbles b 13 2);
+  ignore (Board.move_marbles b 8 2);
+  ignore (Board.move_marbles b 6 1);
+  ignore (Board.move_marbles b 9 2);
+  ignore (Board.move_marbles b 3 1);
+  ignore (Board.move_marbles b 12 2);
+  ignore (Board.move_marbles b 8 2);
+  ignore (Board.move_marbles b 4 1);
+  ignore (Board.move_marbles b 10 2);
+  ignore (Board.move_marbles b 5 1);
+  ignore (Board.move_marbles b 9 2);
+  ignore (Board.move_marbles b 6 1);
+  ignore (Board.move_marbles b 8 2);
+  assert_equal (Some 2) (Board.winner b 1)
+
+(**[only_three_modes] ensures a board cannot be initialized with an unsupported
+   board without throwing an error*)
+let only_three_modes _ =
+  assert_raises (Failure "Unsupported mode type") (fun () ->
+      initialize_board 12 "unsupported mode")
 
 (**Tests checking functionality of board, computer, and marble.*)
 let all_tests =
@@ -443,9 +479,10 @@ let all_tests =
          "test_capture_exact" >:: test_capture_exact;
          "test for winner in classic mode" >:: winner_capture;
          "test for tie in avalanche mode" >:: winner_avalanche_tie;
-         "test for winner in classic mode " >:: winner_classic;
+         "test for player 1 winner in classic mode" >:: winner_classic_player1;
          "the newly initialized board, or board with only a few moves played, \
           has no winner " >:: no_winner_yet;
+         "test for player 2 winner in classic mode" >:: winner_classic_player2;
        ]
 
 let _ = run_test_tt_main all_tests
