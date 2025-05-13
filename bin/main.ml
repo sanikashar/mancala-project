@@ -80,7 +80,7 @@ let rec choose_game_difficulty () =
         | "medium" -> Medium
         | "hard" -> Hard
         | _ ->
-            print_endline "Invalid, selecting\n Hard";
+            print_endline "Invalid, selecting Hard";
             Hard
       in
       HvC d
