@@ -71,21 +71,20 @@ let broadcast_message message =
     pit [pit]. Validates the move, updates the board, handles extra turns, and
     notifies players. *)
 let rec process_move pit player_num =
-
-    match !game with
-    | None -> Lwt.return_unit
-    | Some gs -> (
-        if gs.current_player <> player_num then
-          let%lwt () = send_to_player player_num "ERROR|Not your turn" in
-          Lwt.return (exit 0)
-        else
-          try
-            if pit < 1 || pit > 6 then
-              let%lwt () =
-                send_to_player player_num "ERROR|Pit must be between 1 and 6"
-              in
-              Lwt.return (exit 0)
-            else
+  match !game with
+  | None -> Lwt.return_unit
+  | Some gs -> (
+      if gs.current_player <> player_num then
+        let%lwt () = send_to_player player_num "ERROR|Not your turn" in
+        Lwt.return (exit 0)
+      else
+        try
+          if pit < 1 || pit > 6 then
+            let%lwt () =
+              send_to_player player_num "ERROR|Pit must be between 1 and 6"
+            in
+            Lwt.return (exit 0)
+          else
             (* Print the board state before the move *)
             Lwt_io.printl "Board state before move:" >>= fun () ->
             let () = Board.draw gs.board player_num in
@@ -128,9 +127,10 @@ let rec process_move pit player_num =
                       Printf.sprintf "GAMEOVER|%d|Player %d wins!" winner winner
                   in
                   broadcast_message result_msg
-          with Invalid_argument msg ->
-            let%lwt () = send_to_player player_num ("ERROR|" ^ msg) in
-            Lwt.return (exit 0))
+        with Invalid_argument msg ->
+          let%lwt () = send_to_player player_num ("ERROR|" ^ msg) in
+          Lwt.return (exit 0))
+[@@coverage off]
 
 (** [handle_client_messages player_num input output] handles incoming messages
     from a client identified as [player_num] using input/output channels. *)
@@ -161,6 +161,7 @@ let rec handle_client_messages player_num input output =
              (Printexc.to_string exn))
       in
       Lwt.return (exit 0)
+[@@coverage off]
 
 (** [handle_client player_num addr (input, output)] handles initialization for a
     client identified as [player_num] that connected from [addr], setting up
@@ -196,6 +197,7 @@ let handle_client player_num addr (input, output) =
         Lwt.return_unit
       end
       else Lwt.return_unit
+[@@coverage off]
 
 (** [wait_for_players server_socket player_count] listens on [server_socket] and
     waits until two players have connected. Calls [handle_client] for each. *)
@@ -221,6 +223,7 @@ let rec wait_for_players server_socket player_count =
 
   if player_num < 2 then wait_for_players server_socket player_num
   else Lwt.return_unit
+[@@coverage off]
 
 (** [run_server port mode marbles] starts a new Mancala game server on [port],
     using the specified [mode] and initial [marbles] per pit. Waits for two
@@ -244,6 +247,7 @@ let run_server port mode marbles =
   let%lwt () = wait_for_players server_sock 0 in
 
   fst (Lwt.wait ())
+  [@@coverage off]
 
 (** [start_server port mode marbles] launches the game server and blocks the
     main thread using [Lwt_main.run]. Should be used as the entry point. *)

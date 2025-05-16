@@ -136,6 +136,7 @@ let handle_server_msg msg in_chan out_chan =
       let%lwt _ = Lwt_io.read_line Lwt_io.stdin in
       Lwt.return (exit 0)
   | _ -> Lwt_io.printf "Unrecognized message from server: %s\n" msg
+[@@coverage off]
 
 (** [connect addr port] connects to the server at IP address [addr] and port
     [port], and starts the client loop. *)
@@ -161,6 +162,7 @@ let connect addr port =
   with e ->
     let%lwt () = Lwt_io.printf "Error: Unable to connect to server.\n" in
     Lwt.return (exit 1)
+[@@coverage off]
 
 (** [run_client ()] parses command-line arguments, optionally prompts the user
     for a new address or port, and runs the client. *)
@@ -193,3 +195,4 @@ let run_client () =
        Printf.printf "Invalid port. Keeping default: %d\n" !port);
 
   Lwt_main.run (connect !addr !port)
+[@@coverage off]

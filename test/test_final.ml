@@ -495,9 +495,38 @@ let test_client_parse_gamestate_msg _ =
   assert_equal 0 parsed.(0);
   assert_equal 4 parsed.(1)
 
- 
+(** [test_string_of_sockaddr_unix] tests string representation of UNIX socket address *)
+let test_string_of_sockaddr_unix _ =
+  let addr = Unix.ADDR_UNIX "/tmp/mancala.sock" in
+  let result = Server.string_of_sockaddr addr in
+  assert_equal "UNIX:/tmp/mancala.sock" result
+
+(** [test_string_of_sockaddr_inet] tests string representation of INET socket address *)
+let test_string_of_sockaddr_inet _ =
+  let addr = Unix.ADDR_INET (Unix.inet_addr_of_string "192.168.1.1", 8080) in
+  let result = Server.string_of_sockaddr addr in
+  assert_equal "192.168.1.1:8080" result
+
+(** [test_create_game_state_classic] tests game state creation with classic mode *)
+let test_create_game_state_classic _ =
+  let gs = Server.create_game_state "classic" 24 in
+  assert_equal 1 gs.current_player;
+  assert_equal None gs.player1_conn;
+  assert_equal None gs.player2_conn;
+  assert_equal "classic" gs.mode;
+  assert_equal 24 gs.marbles;
+  assert_equal 2 (Board.marbles_at_pos 1 gs.board)  (* 24/12 = 2 marbles per pit *)
+
+(** [test_create_game_state_avalanche] tests game state creation with avalanche mode *)
+let test_create_game_state_avalanche _ =
+  let gs = Server.create_game_state "avalanche" 36 in
+  assert_equal 1 gs.current_player;
+  assert_equal "avalanche" gs.mode;
+  assert_equal 36 gs.marbles;
+  assert_equal 3 (Board.marbles_at_pos 2 gs.board)  (* 36/12 = 3 marbles per pit *)
+
   
-(**Tests checking functionality of board, computer, and marble.*)
+(**Tests checking functionality of board, computer, and marble, server, and client.*)
 let all_tests =
   "test suite for\n   board"
   >::: [
@@ -582,6 +611,10 @@ let all_tests =
          "test client board draw" >:: test_client_board_draw;
          "test client welcome message" >:: test_client_handle_welcome_msg;
          "test client gamestate message" >:: test_client_parse_gamestate_msg;
+         "test string of sockaddr unix" >:: test_string_of_sockaddr_unix;
+         "test string of sockaddr inet" >:: test_string_of_sockaddr_inet;
+         "test create game state classic" >:: test_create_game_state_classic;
+         "test create game state avalanche" >:: test_create_game_state_avalanche;
        ]
 
 let _ = run_test_tt_main all_tests
