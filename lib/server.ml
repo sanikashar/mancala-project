@@ -71,57 +71,66 @@ let broadcast_message message =
     pit [pit]. Validates the move, updates the board, handles extra turns, and
     notifies players. *)
 let rec process_move pit player_num =
-  match !game with
-  | None -> Lwt.return_unit
-  | Some gs -> (
-      if gs.current_player <> player_num then
-        let%lwt () = send_to_player player_num "ERROR|Not your turn" in
-        Lwt.return (exit 0)
-      else
-        try
-          (* Print the board state before the move *)
-          Lwt_io.printl "Board state before move:" >>= fun () ->
-          let () = Board.draw gs.board player_num in
-          let board_pos = if player_num = 1 then pit else 7 + pit in
 
-          if Board.marbles_at_pos board_pos gs.board <= 0 then
-            let%lwt () =
-              send_to_player player_num "ERROR|Selected pit is empty"
-            in
-            Lwt.return (exit 0)
-          else
-            let%lwt extra_turn =
-              Board.move_marbles gs.board board_pos player_num
-            in
-
-            let%lwt () = Lwt_io.printl "Board state after move:" in
+    match !game with
+    | None -> Lwt.return_unit
+    | Some gs -> (
+        if gs.current_player <> player_num then
+          let%lwt () = send_to_player player_num "ERROR|Not your turn" in
+          Lwt.return (exit 0)
+        else
+          try
+            if pit < 1 || pit > 6 then
+              let%lwt () =
+                send_to_player player_num "ERROR|Pit must be between 1 and 6"
+              in
+              Lwt.return (exit 0)
+            else
+            (* Print the board state before the move *)
+            Lwt_io.printl "Board state before move:" >>= fun () ->
             let () = Board.draw gs.board player_num in
+            let board_pos = if player_num = 1 then pit else 7 + pit in
 
-            let next_player =
-              if extra_turn then player_num else if player_num = 1 then 2 else 1
-            in
-            match Board.winner gs.board next_player with
-            | None ->
-                gs.current_player <- next_player;
+            if Board.marbles_at_pos board_pos gs.board <= 0 then
+              let%lwt () =
+                send_to_player player_num "ERROR|Selected pit is empty"
+              in
+              Lwt.return (exit 0)
+            else
+              let%lwt extra_turn =
+                Board.move_marbles gs.board board_pos player_num
+              in
 
-                let%lwt () = send_to_player 1 (serialize_game_state gs 1) in
-                let%lwt () = send_to_player 2 (serialize_game_state gs 2) in
-                let%lwt () =
-                  if extra_turn then
-                    send_to_player player_num "INFO|You get another turn!"
-                  else Lwt.return_unit
-                in
-                Lwt.return_unit
-            | Some winner ->
-                let result_msg =
-                  if winner = 3 then "GAMEOVER|TIE|The game ended in a tie!"
-                  else
-                    Printf.sprintf "GAMEOVER|%d|Player %d wins!" winner winner
-                in
-                broadcast_message result_msg
-        with Invalid_argument msg ->
-          let%lwt () = send_to_player player_num ("ERROR|" ^ msg) in
-          Lwt.return (exit 0))
+              let%lwt () = Lwt_io.printl "Board state after move:" in
+              let () = Board.draw gs.board player_num in
+
+              let next_player =
+                if extra_turn then player_num
+                else if player_num = 1 then 2
+                else 1
+              in
+              match Board.winner gs.board next_player with
+              | None ->
+                  gs.current_player <- next_player;
+
+                  let%lwt () = send_to_player 1 (serialize_game_state gs 1) in
+                  let%lwt () = send_to_player 2 (serialize_game_state gs 2) in
+                  let%lwt () =
+                    if extra_turn then
+                      send_to_player player_num "INFO|You get another turn!"
+                    else Lwt.return_unit
+                  in
+                  Lwt.return_unit
+              | Some winner ->
+                  let result_msg =
+                    if winner = 3 then "GAMEOVER|TIE|The game ended in a tie!"
+                    else
+                      Printf.sprintf "GAMEOVER|%d|Player %d wins!" winner winner
+                  in
+                  broadcast_message result_msg
+          with Invalid_argument msg ->
+            let%lwt () = send_to_player player_num ("ERROR|" ^ msg) in
+            Lwt.return (exit 0))
 
 (** [handle_client_messages player_num input output] handles incoming messages
     from a client identified as [player_num] using input/output channels. *)
