@@ -74,8 +74,6 @@ let initialize_board marbles mode =
 let marbles_at_pos pos (board : t) =
   List.length (MancalaBoard.find pos board.board)
 
-[@@@coverage off]
-
 (*[tally marbles board keys] is the total number of marbles in [board] at the
   keys that [keys] specify. This is a helper function so bisect coverage cannot
   be tested*)
@@ -87,26 +85,35 @@ let tally_marbles board keys =
       | None -> acc)
     0 keys
 
-[@@@coverage on]
+(*[get_pit pos board] is the pit at [pos] in [board]*)
+let get_pit pos board = MancalaBoard.find pos board.board
+
+let marbles_to_mancala board keys mancala_i =
+  List.iter
+    (fun index ->
+      let marbles = get_pit index board in
+      board.board <- MancalaBoard.add index [] board.board;
+      board.board <-
+        MancalaBoard.add mancala_i
+          (get_pit mancala_i board @ marbles)
+          board.board)
+    keys
 
 let winner board player =
   if
     (player = 1 && tally_marbles board [ 1; 2; 3; 4; 5; 6 ] = 0)
     || (player = 2 && tally_marbles board [ 8; 9; 10; 11; 12; 13 ] = 0)
-  then
-    let p1_marbles =
-      tally_marbles board [ 1; 2; 3; 4; 5; 6 ] + marbles_at_pos 7 board
-    in
-    let p2_marbles =
-      tally_marbles board [ 8; 9; 10; 11; 12; 13 ] + marbles_at_pos 0 board
-    in
+  then (
+    marbles_to_mancala board [ 1; 2; 3; 4; 5; 6 ] 7;
+    marbles_to_mancala board [ 8; 9; 10; 11; 12; 13 ] 0;
+
+    let p1_marbles = marbles_at_pos 7 board in
+    let p2_marbles = marbles_at_pos 0 board in
+
     if p1_marbles > p2_marbles then Some 1
     else if p1_marbles = p2_marbles then Some 3 (*tie*)
-    else Some 2
+    else Some 2)
   else None
-
-(*[get_pit pos board] is the pit at [pos] in [board]*)
-let get_pit pos board = MancalaBoard.find pos board.board
 
 let draw (board : t) player =
   ANSITerminal.set_cursor 0 3;
@@ -153,20 +160,19 @@ let draw (board : t) player =
     let p1_marbles = get_pit !p1_pit_index board in
     let p2_marbles = get_pit !p2_pit_index board in
     print_endline " -----------\t -----------";
-
     for j = 0 to 2 do
       print_string "|            | |            |";
       flush stdout;
-      print_string "\027[9D";
+      print_string "\027[8D";
       (* ESC [ 3 D — cursor left 3 *)
-      let row_index = j * 4 in
-      for c1 = 0 to 3 do
+      let row_index = j * 6 in
+      for c1 = 0 to 5 do
         draw_marble p1_marbles (row_index + c1)
       done;
       flush stdout;
-      print_string "\027[19D";
+      print_string "\027[22D";
       (* ESC [ 3 D — cursor left 3 *)
-      for c2 = 0 to 3 do
+      for c2 = 0 to 5 do
         draw_marble p2_marbles (row_index + c2)
       done;
       flush stdout;
@@ -244,9 +250,27 @@ let move_marbles (board : t) pos player =
     let marbles_list p b = MancalaBoard.find p b.board in
     (*[new_board p b] is [b] with the pit at [p] emptied*)
     let new_board p b = MancalaBoard.add p [] b.board in
-    (*[get_new_pos marbles_moved old_pos] is the pit index of the last marble to
-      be dropped*)
-    let get_new_pos marbles_moved old_pos = (old_pos + marbles_moved) mod 14 in
+
+    (*[get_new_pos_avalanche pos count player] is the pit index of the last
+      marble to be dropped for avalanche mode*)
+    let rec get_new_pos_avalanche pos count player =
+      if count = 0 then pos
+      else
+        let next_pos = (pos + 1) mod 14 in
+        let skip =
+          (player = 1 && next_pos = 0) || (player = 2 && next_pos = 7)
+        in
+        let actual_next = if skip then (next_pos + 1) mod 14 else next_pos in
+        get_new_pos_avalanche actual_next (count - 1) player
+    in
+
+    (*[get_new_pos pos count] is the pit index of the last marble to be
+      dropped*)
+    let rec get_new_pos pos count =
+      if (player = 1 && pos + count > 13) || (player = 2 && pos + count > 20)
+      then ((pos + count) mod 14) + 1
+      else (pos + count) mod 14
+    in
 
     let p1 = if pos >= 1 && pos <= 6 then true else false in
     let p2 = if pos >= 8 && pos <= 13 then true else false in
@@ -264,36 +288,20 @@ let move_marbles (board : t) pos player =
         if (p1 && new_pos = 7) || (p2 && new_pos = 0) then true else false
     | Avalanche ->
         let rec move_avalanche_lwt p b =
-          let new_pos = get_new_pos (marbles_at_pos p b) p in
-          if new_pos = 0 || new_pos = 7 then begin
-            Lwt_main.run
-              (Lwt.bind
-                 (move_helper_lwt p (marbles_list p b) (new_board p b) player)
-                 (fun new_board_state ->
-                   b.board <- new_board_state;
-                   Lwt.return ()));
-            true
-          end
-          else if marbles_at_pos new_pos b = 0 then begin
-            Lwt_main.run
-              (Lwt.bind
-                 (move_helper_lwt p (marbles_list p b) (new_board p b) player)
-                 (fun new_board_state ->
-                   b.board <- new_board_state;
-                   Lwt.return ()));
-            false
-          end
-          else begin
-            Lwt_main.run
-              (Lwt.bind
-                 (move_helper_lwt p (marbles_list p b) (new_board p b) player)
-                 (fun new_board_state ->
-                   b.board <- new_board_state;
-                   Lwt.return ()));
-            move_avalanche_lwt new_pos b
-          end
+          let marbles = MancalaBoard.find p b.board in
+          let temp_board = MancalaBoard.add p [] b.board in
+          let new_avalance_pos =
+            get_new_pos_avalanche p (List.length marbles) player
+          in
+          Lwt.bind (move_helper_lwt p marbles temp_board player)
+            (fun new_board_state ->
+              b.board <- new_board_state;
+              let landed = new_avalance_pos in
+              if landed = 0 || landed = 7 then Lwt.return true
+              else if marbles_at_pos landed b = 1 then Lwt.return false
+              else move_avalanche_lwt landed b)
         in
-        move_avalanche_lwt pos board
+        Lwt_main.run (move_avalanche_lwt pos board)
     | Capture ->
         Lwt_main.run
           (Lwt.bind
@@ -321,7 +329,7 @@ let move_marbles (board : t) pos player =
                 player's mancala*)
               (MancalaBoard.find mancala_index board.board
               @ MancalaBoard.find (14 - new_pos) board.board
-              @ MancalaBoard.find (14 - new_pos) board.board)
+              @ MancalaBoard.find new_pos board.board)
               board.board;
           board.board <- MancalaBoard.add (14 - new_pos) [] board.board;
           board.board <- MancalaBoard.add new_pos [] board.board;

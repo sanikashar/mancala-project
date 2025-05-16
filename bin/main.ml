@@ -43,7 +43,7 @@ let run_instructions () =
      Steps- Select a pit containing marbles. Then, for every marble in that \
      pit, you will drop one into the subsequent pits, until there are no more \
      in your hand. Skip your opponent's mancala. More information about \
-     different modes of game play will be provided later."
+     different modes of game play will be provided later.\n"
 
 (**[run_help ()] prints a help message for users confused about how to use
    terminal to play the game *)
@@ -52,7 +52,7 @@ let run_help () =
   print_endline
     "To select a pit, enter the index of the pit. For example, to select pit \
      four, enter [4].\n\
-     Pits number 0 and 7 are the mancalas, and should not be chosen."
+     Pits number 0 and 7 are the mancalas, and should not be chosen.\n"
 
 (**[choose_game_mode ()] takes user input regarding who is playing the game
    (human vs human or human vs computer), player names, and the level of
@@ -85,12 +85,12 @@ let rec choose_game_difficulty () =
         | "medium" -> Medium
         | "hard" -> Hard
         | _ ->
-            print_endline "Invalid, selecting\n Hard";
+            print_endline "Invalid, selecting Hard";
             Hard
       in
       HvC d
   | "exit" ->
-      print_endline "Exiting now.";
+      print_endline "Exiting now."; 
       exit 0
   | _ ->
       print_endline "Invalid choice, please enter 1 or 2.";
