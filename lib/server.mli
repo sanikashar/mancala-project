@@ -1,11 +1,4 @@
-type game_state = {
-  board : Board.t;
-  current_player : int;
-  mutable player1_conn : (Lwt_io.input_channel * Lwt_io.output_channel) option;
-  mutable player2_conn : (Lwt_io.input_channel * Lwt_io.output_channel) option;
-  mode : string;
-  marbles : int;
-}
+type game_state 
 (** Represents the state of a Mancala game *)
 
 val create_game_state : string -> int -> game_state
