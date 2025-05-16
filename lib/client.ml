@@ -1,3 +1,4 @@
+(** The type representing the client-side board. *)
 module ClientBoard = struct
   type t = { pits : int array }
 
@@ -76,7 +77,8 @@ module ClientBoard = struct
     Buffer.contents buf
 end
 
-(* Parse board state from server message *)
+(** [parse_board_to_array board_data] parses a board string received from the
+    server and returns a 14-element array representing the board state. *)
 let parse_board_to_array board_data =
   let pits = Array.make 14 0 in
   let pit_strings = String.split_on_char ',' board_data in
@@ -91,7 +93,8 @@ let parse_board_to_array board_data =
     pit_strings;
   pits
 
-(* Parse and handle server message *)
+(** [handle_server_msg msg in_chan out_chan] handles a server message [msg],
+    using [in_chan] and [out_chan] for reading/writing to the server. *)
 let handle_server_msg msg in_chan out_chan =
   (* Split by pipe delimiter *)
   let tokens = String.split_on_char '|' msg in
@@ -134,8 +137,8 @@ let handle_server_msg msg in_chan out_chan =
       Lwt.return (exit 0)
   | _ -> Lwt_io.printf "Unrecognized message from server: %s\n" msg
 
-(* Connects to the server at [addr] and [port] and returns input/output
-   channels *)
+(** [connect addr port] connects to the server at IP address [addr] and port
+    [port], and starts the client loop. *)
 let connect addr port =
   try%lwt
     let sockaddr = Unix.ADDR_INET (Unix.inet_addr_of_string addr, port) in
@@ -159,6 +162,8 @@ let connect addr port =
     let%lwt () = Lwt_io.printf "Error: Unable to connect to server.\n" in
     Lwt.return (exit 1)
 
+(** [run_client ()] parses command-line arguments, optionally prompts the user
+    for a new address or port, and runs the client. *)
 let run_client () =
   let addr = ref "127.0.0.1" in
   let port = ref 9000 in

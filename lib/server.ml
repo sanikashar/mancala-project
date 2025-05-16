@@ -9,16 +9,17 @@ type game_state = {
   mode : string;
   marbles : int;
 }
-(**[game_state] is the type of a *)
+(** Type representing the complete state of a Mancala game. *)
 
-(**[string_of_sockaddr addr] is a string representation of [addr]*)
+(** [string_of_sockaddr addr] returns a human-readable string representing the
+    socket address [addr]. *)
 let string_of_sockaddr = function
   | Unix.ADDR_UNIX s -> "UNIX:" ^ s
   | Unix.ADDR_INET (addr, port) ->
       Printf.sprintf "%s:%d" (Unix.string_of_inet_addr addr) port
 
-(**[create_game state mode marbles] is an empty mancala game, initialized with
-   mode [mode] and [marbles] marbles. *)
+(** [create_game_state mode marbles] creates a new [game_state] with the given
+    game [mode] and number of [marbles] per pit. *)
 let create_game_state mode marbles =
   {
     board = Board.initialize_board marbles mode;
@@ -29,11 +30,12 @@ let create_game_state mode marbles =
     marbles;
   }
 
-(**[game] is a reference to the current ongoing game. *)
+(** [game] is a reference to the current game state. Initialized when the server
+    starts. *)
 let game = ref None
 
-(**[serialize_game_state game player] serializes the board state to send to
-   clients.*)
+(** [serialize_game_state gs player] converts the current game state [gs] into a
+    string formatted for sending to [player] over the network. *)
 let serialize_game_state gs player =
   let serialize_pit i =
     Printf.sprintf "%d:%d" i (Board.marbles_at_pos i gs.board)
@@ -44,7 +46,9 @@ let serialize_game_state gs player =
     player (* Which player number this client is *)
     gs.current_player pits_data
 
-(**[send_to_player]*)
+(** [send_to_player player_num message] sends [message] to the player with
+    number [player_num] if connected. Does nothing if the player is not
+    connected. *)
 let send_to_player player_num message =
   match !game with
   | None -> Lwt.return_unit
@@ -58,12 +62,14 @@ let send_to_player player_num message =
           let%lwt () = Lwt_io.write_line output message in
           Lwt_io.flush output)
 
-(* Broadcast a message to both players *)
+(** [broadcast_message message] sends [message] to both players if connected. *)
 let broadcast_message message =
   let%lwt () = send_to_player 1 message in
   send_to_player 2 message
 
-(* Process a move from a player *)
+(** [process_move pit player_num] processes a move from [player_num] selecting
+    pit [pit]. Validates the move, updates the board, handles extra turns, and
+    notifies players. *)
 let rec process_move pit player_num =
   match !game with
   | None -> Lwt.return_unit
@@ -117,7 +123,8 @@ let rec process_move pit player_num =
           let%lwt () = send_to_player player_num ("ERROR|" ^ msg) in
           Lwt.return (exit 0))
 
-(* Handle client messages *)
+(** [handle_client_messages player_num input output] handles incoming messages
+    from a client identified as [player_num] using input/output channels. *)
 let rec handle_client_messages player_num input output =
   try%lwt
     let%lwt line = Lwt_io.read_line input in
@@ -146,7 +153,9 @@ let rec handle_client_messages player_num input output =
       in
       Lwt.return (exit 0)
 
-(* Handle a new client connection *)
+(** [handle_client player_num addr (input, output)] handles initialization for a
+    client identified as [player_num] that connected from [addr], setting up
+    their session and beginning the game if both players are connected. *)
 let handle_client player_num addr (input, output) =
   match !game with
   | None ->
@@ -179,7 +188,8 @@ let handle_client player_num addr (input, output) =
       end
       else Lwt.return_unit
 
-(* Wait for two players to connect before starting the game *)
+(** [wait_for_players server_socket player_count] listens on [server_socket] and
+    waits until two players have connected. Calls [handle_client] for each. *)
 let rec wait_for_players server_socket player_count =
   let%lwt client_sock, client_addr = Lwt_unix.accept server_socket in
   let player_num = player_count + 1 in
@@ -203,7 +213,9 @@ let rec wait_for_players server_socket player_count =
   if player_num < 2 then wait_for_players server_socket player_num
   else Lwt.return_unit
 
-(* Initialize and run the server *)
+(** [run_server port mode marbles] starts a new Mancala game server on [port],
+    using the specified [mode] and initial [marbles] per pit. Waits for two
+    players to connect before starting the game loop. *)
 let run_server port mode marbles =
   (* Create the initial game state *)
   game := Some (create_game_state mode marbles);
@@ -224,4 +236,6 @@ let run_server port mode marbles =
 
   fst (Lwt.wait ())
 
+(** [start_server port mode marbles] launches the game server and blocks the
+    main thread using [Lwt_main.run]. Should be used as the entry point. *)
 let start_server port mode marbles = Lwt_main.run (run_server port mode marbles)
