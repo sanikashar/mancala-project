@@ -190,33 +190,11 @@ let setup_server () =
 
 (* Function to connect to a server *)
 let connect_to_server () =
-  ANSITerminal.print_string [ ANSITerminal.Bold ] "\nConnect to Server:\n";
-  print_endline "Enter the server address (default: 127.0.0.1):";
-  let host =
-    let input = read_line () in
-    if input = "" then "127.0.0.1" else input
-  in
-
-  let rec get_port () =
-    print_endline "Enter the port number:";
-    try
-      let port = int_of_string (read_line ()) in
-      if port >= 1024 && port <= 65535 then port
-      else begin
-        print_endline "Port must be between 1024 and 65535.";
-        get_port ()
-      end
-    with _ ->
-      print_endline "Invalid port number.";
-      get_port ()
-  in
-
-  let port = get_port () in
   print_endline "\nConnecting to server...";
 
   (* Use Lwt_main.run to execute the Lwt thread synchronously *)
   try
-    Lwt_main.run (Client.connect host port);
+    Lwt_main.run (Lwt.return (Client.run_client ()));
     print_endline "Client disconnected."
   with e ->
     print_endline ("Connection error: " ^ Printexc.to_string e);
@@ -374,7 +352,7 @@ let create_board () =
 (**[run_welcome ()] welcomes the user to the game and provides the option to
    play, get help, read mancala instructions, or exit *)
 let rec run_welcome () =
-  ANSITerminal.print_string [ ANSITerminal.Bold ] "Would you like to\n";
+  ANSITerminal.print_string [ ANSITerminal.Bold ] "\nWould you like to\n";
   print_endline
     "[1] Start a new game.\n\
      [2] Start a game server.\n\

@@ -1,52 +1,19 @@
-open Lwt
-open Lwt_io
-open Lwt.Infix
+open Board
 
-(* Client representation of the game board *)
-module ClientBoard = struct
-  type t = { pits : int array }
+(* Reference to the current board state *)
+let current_board = ref None
 
-  let create pits_array = { pits = pits_array }
-  let marbles_at_pos pos board = board.pits.(pos)
-
-  (* Draw the board - this is a client-side implementation that emulates the
-     server's Board.draw *)
-  let draw board player =
-    print_endline "\n    Player 2";
-    print_endline "  -----------------------------";
-    (* Player 2's pits (12-7) *)
-    Printf.printf "  | %2d | %2d | %2d | %2d | %2d | %2d |\n" board.pits.(12)
-      board.pits.(11) board.pits.(10) board.pits.(9) board.pits.(8)
-      board.pits.(7);
-    (* Stores *)
-    Printf.printf "%2d|                           |%2d\n" board.pits.(13)
-      board.pits.(6);
-    (* Player 1's pits (0-5) *)
-    Printf.printf "  | %2d | %2d | %2d | %2d | %2d | %2d |\n" board.pits.(0)
-      board.pits.(1) board.pits.(2) board.pits.(3) board.pits.(4) board.pits.(5);
-    print_endline "  -----------------------------";
-
-    (* Display pit selection numbers for the current player *)
-    if player = 1 then print_endline "    1   2   3   4   5   6"
-    else if player = 2 then print_endline "    6   5   4   3   2   1";
-    print_endline ""
-end
-
-(* Parse board state from server message *)
-let parse_board_to_array board_data =
-  (* Parse pit data format: "0:4,1:4,2:4..." into an array *)
-  let pits = Array.make 14 0 in
+(* Parse board state from server message and convert to Board.apply_board_state
+   format *)
+let parse_board_state board_data =
   let pit_strings = String.split_on_char ',' board_data in
-  List.iter
-    (fun pit_str ->
+  List.fold_left
+    (fun acc pit_str ->
       match String.split_on_char ':' pit_str with
-      | [ pos_str; marbles_str ] ->
-          let pos = int_of_string pos_str in
-          let marbles = int_of_string marbles_str in
-          pits.(pos) <- marbles
-      | _ -> ())
-    pit_strings;
-  pits
+      | [ pos_str; count_str ] ->
+          (int_of_string pos_str, int_of_string count_str) :: acc
+      | _ -> acc)
+    [] pit_strings
 
 (* Parse and handle server message *)
 let handle_server_msg msg in_chan out_chan =
@@ -56,14 +23,38 @@ let handle_server_msg msg in_chan out_chan =
   match tokens with
   | "WELCOME" :: player_num_str :: _ ->
       Lwt_io.printf "Connected as Player %s\n" player_num_str
-  | "GAMESTATE" :: my_player_str :: current_player_str :: board_data :: _ ->
+  | "GAMESTATE" :: my_player_str :: current_player_str :: board_data :: mode_str
+    :: _ ->
       let my_player = int_of_string my_player_str in
       let current_player = int_of_string current_player_str in
-      let pits_array = parse_board_to_array board_data in
-      let client_board = ClientBoard.create pits_array in
+      print_endline "about to initialize Board";
+      let client_board =
+        match !current_board with
+        | Some board -> board
+        | None ->
+            (* Create an initial board *)
+            let marbles_per_pit =
+              let first_pit =
+                match String.split_on_char ',' board_data with
+                | pit_str :: _ -> (
+                    match String.split_on_char ':' pit_str with
+                    | [ _; count_str ] -> int_of_string count_str
+                    | _ -> 4)
+                | [] -> 4
+              in
+              first_pit * 12
+            in
+            let board = initialize_board marbles_per_pit mode_str in
+            current_board := Some board;
+            print_endline "initialized Board";
+            board
+      in
 
-      (* Use our client-side board drawing function *)
-      let%lwt () = Lwt.return (ClientBoard.draw client_board my_player) in
+      (* Parse and apply the board state *)
+      let _board_state = parse_board_state board_data in
+
+      (* Draw the board using the Board.draw function *)
+      let%lwt () = Lwt.return (draw client_board my_player) in
 
       let%lwt () =
         if my_player = current_player then
@@ -74,10 +65,17 @@ let handle_server_msg msg in_chan out_chan =
         else Lwt_io.printl "Waiting for other player's move..."
       in
       Lwt.return_unit
-  | "ERROR" :: error_msg :: _ -> Lwt_io.printlf "Error: %s" (" " ^ error_msg)
-  | "INFO" :: info_msg :: _ -> Lwt_io.printlf "Info: %s" (" " ^ info_msg)
+  | "ERROR" :: error_msg :: _ -> (
+      match error_msg with
+      | "Unix.Unix_error(Unix.ECONNREFUSED, \"connect\", \"\")" ->
+          Lwt_io.printlf "Error: Server not found."
+      | _ -> Lwt_io.printlf "Error: %s" (String.concat " " (List.tl tokens)))
+  | "INFO" :: info_msg :: _ ->
+      Lwt_io.printlf "Info: %s" (String.concat " " (List.tl tokens))
   | "GAMEOVER" :: winner :: message :: _ ->
-      let%lwt () = Lwt_io.printlf "Game over! %s" message in
+      let%lwt () =
+        Lwt_io.printlf "Game over! %s" (String.concat " " (List.tl tokens))
+      in
       let%lwt () = Lwt_io.printlf "Press Enter to exit..." in
       let%lwt _ = Lwt_io.read_line Lwt_io.stdin in
       exit 0
@@ -104,19 +102,34 @@ let connect addr port =
       in
       client_loop ())
 
-let run_client () =
-  let addr = ref "127.0.0.1" in
-  let port = ref 9000 in
+(* Interactive client function that properly handles user input *)
+let interactive_client () =
+  ANSITerminal.print_string [ ANSITerminal.Bold ] "\nConnect to Server:\n";
+  let%lwt () =
+    Lwt_io.printf "Enter the server address (default: 127.0.0.1): "
+  in
+  let%lwt () = Lwt_io.flush Lwt_io.stdout in
+  let%lwt addr_input = Lwt_io.read_line Lwt_io.stdin in
 
-  let speclist =
-    [
-      ("-addr", Arg.Set_string addr, "Server address (default: 127.0.0.1)");
-      ("-port", Arg.Set_int port, "Server port (default: 9000)");
-    ]
+  (* Use default if input is empty *)
+  let addr = if addr_input = "" then "127.0.0.1" else addr_input in
+
+  let%lwt () = Lwt_io.printf "Enter the port number (default: 9000): " in
+  let%lwt () = Lwt_io.flush Lwt_io.stdout in
+  let%lwt port_input = Lwt_io.read_line Lwt_io.stdin in
+
+  (* Use default if input is empty or parse port number *)
+  let port =
+    if port_input = "" then 9000
+    else try int_of_string port_input with _ -> 9000
   in
 
-  let usage_msg = "Usage: mancala_client [-addr address] [-port port]" in
+  connect addr port
 
-  Arg.parse speclist (fun _ -> ()) usage_msg;
+(* Main client function *)
+let run_client () =
+  (* Create a promise for the interactive client *)
+  let client_promise = interactive_client () in
 
-  Lwt_main.run (connect !addr !port)
+  (* Run the client with Lwt *)
+  Lwt_main.run client_promise

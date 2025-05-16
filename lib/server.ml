@@ -1,5 +1,6 @@
 open Lwt
 open Lwt_io
+open Board
 
 type game_state = {
   board : Board.t;
@@ -30,14 +31,16 @@ let game = ref None
 
 (* Serialize board state to send to clients *)
 let serialize_game_state gs player =
+  (* Serialize the board state by extracting pit contents *)
   let serialize_pit i =
     Printf.sprintf "%d:%d" i (Board.marbles_at_pos i gs.board)
   in
   let pits = List.init 14 (fun i -> i) in
   let pits_data = String.concat "," (List.map serialize_pit pits) in
-  Printf.sprintf "GAMESTATE|%d|%d|%s"
-    player (* Which player number this client is *)
-    gs.current_player pits_data
+
+  (* Include mode information *)
+  Printf.sprintf "GAMESTATE|%d|%d|%s|%s" player gs.current_player pits_data
+    gs.mode
 
 let send_to_player player_num message =
   match !game with
@@ -66,38 +69,25 @@ let process_move pit player_num =
         send_to_player player_num "ERROR|Not your turn"
       else
         try
-          (* Print the board state before the move *)
           Lwt_io.printl "Board state before move:" >>= fun () ->
           let () = Board.draw gs.board player_num in
-          
-          (* Convert frontend pit number (1-6) to board position *)
-          let board_pos = 
-            if player_num = 1 then
-              pit - 1 (* Player 1's pits are 0-5 *)
-            else
-              13 - pit (* Player 2's pits are 12-7, so pit 1 is position 12, pit 2 is 11, etc. *)
-          in
 
-          (* Check if the move is valid (pit has marbles) *)
+          let board_pos = if player_num = 1 then pit - 1 else 13 - pit in
+
           if Board.marbles_at_pos board_pos gs.board <= 0 then
             send_to_player player_num "ERROR|Selected pit is empty"
           else
-            (* Make the move and see if player gets another turn *)
             let extra_turn = Board.move_marbles gs.board board_pos player_num in
 
-            (* Print the board state after the move *)
             let%lwt () = Lwt_io.printl "Board state after move:" in
             let () = Board.draw gs.board player_num in
-            
-            (* Update whose turn it is *)
+
             let next_player =
               if extra_turn then player_num else if player_num = 1 then 2 else 1
             in
 
-            (* Check for game end *)
             match Board.winner gs.board next_player with
             | None ->
-                (* Game continues *)
                 game := Some { gs with current_player = next_player };
                 let%lwt () = send_to_player 1 (serialize_game_state gs 1) in
                 let%lwt () = send_to_player 2 (serialize_game_state gs 2) in
@@ -108,10 +98,10 @@ let process_move pit player_num =
                 in
                 Lwt.return_unit
             | Some winner ->
-                (* Game is over *)
                 let result_msg =
                   if winner = 3 then "GAMEOVER|TIE|The game ended in a tie!"
-                  else Printf.sprintf "GAMEOVER|%d|Player %d wins!" winner winner
+                  else
+                    Printf.sprintf "GAMEOVER|%d|Player %d wins!" winner winner
                 in
                 broadcast_message result_msg
         with Invalid_argument msg -> send_to_player player_num ("ERROR|" ^ msg))
@@ -148,36 +138,29 @@ let rec handle_client_messages player_num input output =
 (* Handle a new client connection *)
 let handle_client player_num addr (input, output) =
   match !game with
-  | None ->
-      (* This shouldn't happen as we only allow connections when setting up *)
-      Lwt_io.printl "Error: No game initialized but client connected"
+  | None -> Lwt_io.printl "Error: No game initialized but client connected"
   | Some gs ->
-      (* Set player connection *)
       if player_num = 1 then gs.player1_conn <- Some (input, output)
       else gs.player2_conn <- Some (input, output);
 
-      (* Send welcome message *)
       let%lwt () =
         Lwt_io.write_line output
           (Printf.sprintf "WELCOME|%d|You are Player %d" player_num player_num)
       in
       let%lwt () = Lwt_io.flush output in
 
-      (* If both players connected, start the game *)
       if gs.player1_conn <> None && gs.player2_conn <> None then begin
         let%lwt () = broadcast_message "INFO|Game starting!" in
         let%lwt () = send_to_player 1 (serialize_game_state gs 1) in
         let%lwt () = send_to_player 2 (serialize_game_state gs 2) in
-        
-        (* Print the initial board state to server console *)
+
         let%lwt () = Lwt_io.printl "Initial board state:" in
         let () = Board.draw gs.board 0 in
-        
+
         Lwt.return_unit
       end
       else Lwt.return_unit
 
-(* Wait for two players to connect before starting the game *)
 let rec wait_for_players server_socket player_count =
   let%lwt client_sock, client_addr = Lwt_unix.accept server_socket in
   let player_num = player_count + 1 in
@@ -196,10 +179,8 @@ let rec wait_for_players server_socket player_count =
 
   let%lwt () = handle_client player_num client_addr (input, output) in
 
-  (* Start message handling for this player *)
   let _ = handle_client_messages player_num input output in
 
-  (* If we still need more players, continue waiting *)
   if player_num < 2 then wait_for_players server_socket player_num
   else Lwt.return_unit
 
@@ -215,17 +196,13 @@ let run_server port mode marbles =
   let%lwt () = Lwt_unix.bind server_sock server_addr in
   Lwt_unix.listen server_sock 2;
 
-  (* Only need backlog of 2 for our use case *)
   let%lwt () =
     Lwt_io.printl (Printf.sprintf "Mancala server started on port %d" port)
   in
   let%lwt () = Lwt_io.printl "Waiting for 2 players to connect..." in
 
-  (* Wait for players to connect *)
   let%lwt () = wait_for_players server_sock 0 in
 
-  (* Server stays alive as long as client handlers are running *)
   fst (Lwt.wait ())
 
-(* Exposed server start function that can be called from the main program *)
 let start_server port mode marbles = Lwt_main.run (run_server port mode marbles)

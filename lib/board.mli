@@ -40,3 +40,11 @@ val get_pit : int -> t -> Marble.t list
 val random_color : unit -> string
 (**[random_color ()] returns one of ["red"; "yellow"; "green"; "blue"] based on
    randomness *)
+
+val export_board_state : t -> (int * int) list
+(** [export_board_state board] returns a list of (position, marble_count) pairs
+*)
+
+val apply_board_state : t -> (int * int) list -> unit
+(** [apply_board_state board state] updates the board to reflect the given state
+*)
