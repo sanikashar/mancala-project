@@ -112,14 +112,13 @@ let winner board player =
 
     if p1_marbles > p2_marbles then Some 1
     else if p1_marbles = p2_marbles then Some 3 (*tie*)
-    else Some 2
-  )
+    else Some 2)
   else None
 
 let draw (board : t) player =
   ANSITerminal.set_cursor 0 3;
   ANSITerminal.erase Below;
-  let draw_marble marbles index = 
+  let draw_marble marbles index =
     if index < List.length marbles then
       print_string (Marble.draw_marble (List.nth marbles index))
     else print_string " " (* Empty space if no marble at this index *)
@@ -252,6 +251,19 @@ let move_marbles (board : t) pos player =
     (*[new_board p b] is [b] with the pit at [p] emptied*)
     let new_board p b = MancalaBoard.add p [] b.board in
 
+    (*[get_new_pos_avalanche pos count player] is the pit index of the last
+      marble to be dropped for avalanche mode*)
+    let rec get_new_pos_avalanche pos count player =
+      if count = 0 then pos
+      else
+        let next_pos = (pos + 1) mod 14 in
+        let skip =
+          (player = 1 && next_pos = 0) || (player = 2 && next_pos = 7)
+        in
+        let actual_next = if skip then (next_pos + 1) mod 14 else next_pos in
+        get_new_pos_avalanche actual_next (count - 1) player
+    in
+
     (*[get_new_pos pos count] is the pit index of the last marble to be
       dropped*)
     let rec get_new_pos pos count =
@@ -278,7 +290,9 @@ let move_marbles (board : t) pos player =
         let rec move_avalanche_lwt p b =
           let marbles = MancalaBoard.find p b.board in
           let temp_board = MancalaBoard.add p [] b.board in
-          let new_avalance_pos = get_new_pos p (List.length marbles) in
+          let new_avalance_pos =
+            get_new_pos_avalanche p (List.length marbles) player
+          in
           Lwt.bind (move_helper_lwt p marbles temp_board player)
             (fun new_board_state ->
               b.board <- new_board_state;
@@ -315,7 +329,7 @@ let move_marbles (board : t) pos player =
                 player's mancala*)
               (MancalaBoard.find mancala_index board.board
               @ MancalaBoard.find (14 - new_pos) board.board
-              @ MancalaBoard.find (new_pos) board.board)
+              @ MancalaBoard.find new_pos board.board)
               board.board;
           board.board <- MancalaBoard.add (14 - new_pos) [] board.board;
           board.board <- MancalaBoard.add new_pos [] board.board;
