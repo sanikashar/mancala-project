@@ -19,7 +19,7 @@ title: "(Prof) Mohan's Majestic Mancala"
 # OK if this is a Cornell Github link, but public gallery viewers won't be able to see it.
 git-repo: "https://github.coecis.cornell.edu/lsp75/3110-finalproject"
 # Replace the URL with your own demo video.
-demo-video-url: "https://www.youtube.com/watch?v=eSBybJGZoCU"
+demo-video-url: "https://youtu.be/u077KMIL1_0"
 # Write a short, attention-grabbing description of your project.
 desc: >
  Our project is a version of Mancala. There are three modes (Classic, Avalanche, and Capture). 
