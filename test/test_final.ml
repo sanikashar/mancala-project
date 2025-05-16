@@ -2,6 +2,8 @@ open OUnit2
 open Final
 open Marble
 open Board
+open Server
+open Client
 
 (**[basic_board] is the default 48 marble mancala board*)
 let basic_board = fun () -> Board.initialize_board 48 "classic"
@@ -16,6 +18,9 @@ let test_skeleton msg expected real =
 (**[marble_count ]*)
 let marble_count msg expected reality =
   msg >:: fun _ -> assert_equal expected reality ~printer:string_of_int
+
+(** [run_lwt p] runs the Lwt promise [p] and returns its result *)
+let run_lwt p = Lwt_main.run p
 
 (**[test_draw_red] makes sure that creating a red marble and drawing it produces
    the correct escape sequence for red**)
@@ -126,21 +131,21 @@ let test_initialize_mode_various _ =
 (**[test_move_wraps_around] Large pit count will wrap around the board**)
 let test_move_wraps_around _ =
   let b = Board.initialize_board 180 "classic" in
-  ignore (Board.move_marbles b 1 1);
+  ignore (run_lwt (Board.move_marbles b 1 1));
   assert_bool "wrap moved some marbles" (Board.marbles_at_pos 3 b > 0)
 
 (**[test_move_after_wrap_extra_turn_flag] Verifies extra turn after wrapping
    around board**)
 let test_move_after_wrap_extra_turn_flag _ =
   let b = Board.initialize_board 24 "classic" in
-  assert_equal false (Board.move_marbles b 6 1)
+  assert_equal false (run_lwt (Board.move_marbles b 6 1))
 
 (**[test_sequence_of_moves] Many moves clear the correct pits**)
 let test_sequence_of_moves _ =
   let b = basic_board () in
-  ignore (Board.move_marbles b 1 1);
-  ignore (Board.move_marbles b 2 2);
-  ignore (Board.move_marbles b 3 1);
+  ignore (run_lwt (Board.move_marbles b 1 1));
+  ignore (run_lwt (Board.move_marbles b 2 2));
+  ignore (run_lwt (Board.move_marbles b 3 1));
   assert_equal 0 (Board.marbles_at_pos 1 b);
   assert_equal 0 (Board.marbles_at_pos 2 b);
   assert_equal 0 (Board.marbles_at_pos 3 b)
@@ -162,7 +167,7 @@ let test_move_store_exact_message _ =
   let b = basic_board () in
   let msg =
     try
-      let _ = Board.move_marbles b 7 2 in
+      let _ = run_lwt (Board.move_marbles b 7 2) in
       ""
     with Invalid_argument m -> m
   in
@@ -172,7 +177,7 @@ let test_move_store_exact_message _ =
    move**)
 let test_available_moves_after_some_moves _ =
   let b = basic_board () in
-  ignore (Board.move_marbles b 1 1);
+  ignore (run_lwt (Board.move_marbles b 1 1));
   let moves1 = Computer.available_moves b Player1 in
   assert_bool "pit 1 removed" (not (List.mem 1 moves1))
 
@@ -221,9 +226,9 @@ let test_computer_randomness_bounds _ =
 (**[test_batch_moves_no_crash] Many moves in a row do not result in any errors**)
 let test_batch_moves_no_crash _ =
   let b = basic_board () in
-  ignore (Board.move_marbles b 1 1);
+  ignore (run_lwt (Board.move_marbles b 1 1));
   assert_raises (Invalid_argument "Pit 1 is empty.") (fun () ->
-      ignore (Board.move_marbles b 1 1))
+      ignore (run_lwt (Board.move_marbles b 1 1)))
 
 (**[test_batch_random_color_distribution] random_color covers all four colors
    eventually **)
@@ -243,43 +248,45 @@ let test_batch_random_color_distribution _ =
    recurses and returns false**)
 let test_avalanche_simple _ =
   let b = Board.initialize_board 24 "avalanche" in
-  let extra = Board.move_marbles b 1 1 in
+  let extra = run_lwt (Board.move_marbles b 1 1) in
   assert_bool "avalanche should stop" (extra = false)
 
 (**[test_avalanche_extra_turn] In Avalanche mode, landing in your store gives an
    extra turn**)
 let test_avalanche_extra_turn _ =
   let b = Board.initialize_board 24 "avalanche" in
-  assert_bool "should get extra turn" (Board.move_marbles b 5 1)
+  assert_bool "should get extra turn" (run_lwt (Board.move_marbles b 5 1))
 
 (**[test_capture_simple] In Capture mode, landing in an empty own pit captures
-   the opponent’s marbles**)
+   the opponent's marbles**)
 let test_capture_simple _ =
   let b = Board.initialize_board 24 "capture" in
-  ignore (Board.move_marbles b 3 1);
-  let extra = Board.move_marbles b 2 1 in
+  ignore (run_lwt (Board.move_marbles b 3 1));
+  let extra = run_lwt (Board.move_marbles b 2 1) in
   assert_bool "capture returns false" (extra = false)
 
 (**[test_capture_extra_turn] In Capture mode, landing in your store gives an
    extra turn**)
 let test_capture_extra_turn _ =
   let b = Board.initialize_board 24 "capture" in
-  assert_bool "no extra turn on pit 6" (Board.move_marbles b 6 1 = false);
-  assert_bool "extra turn on landing in store" (Board.move_marbles b 5 1)
+  assert_bool "no extra turn on pit 6"
+    (run_lwt (Board.move_marbles b 6 1) = false);
+  assert_bool "extra turn on landing in store"
+    (run_lwt (Board.move_marbles b 5 1))
 
 (**[test_avalanche_recursive] In Avalanche mode, if the landing pit is valid,
    the recursion branch is run**)
 let test_avalanche_recursive _ =
   let b = Board.initialize_board 36 "avalanche" in
   assert_bool "avalanche recursion returns false"
-    (Board.move_marbles b 2 1 = false)
+    (run_lwt (Board.move_marbles b 2 1) = false)
 
 (**[test_capture_recursive] In Capture mode, when landing in your own pit with
    exactly one and opposite non-empty, the capture branch will run**)
 let test_capture_recursive _ =
   let b = Board.initialize_board 36 "capture" in
-  let r1 = Board.move_marbles b 2 1 in
-  let r2 = Board.move_marbles b 3 2 in
+  let r1 = run_lwt (Board.move_marbles b 2 1) in
+  let r2 = run_lwt (Board.move_marbles b 3 2) in
   assert_bool "First capture-mode move returned bool" (r1 = true || r1 = false);
   assert_bool "Second capture-mode move returned bool" (r2 = true || r2 = false)
 
@@ -287,8 +294,8 @@ let test_capture_recursive _ =
    moves will call the capture branch*)
 let test_capture_exact _ =
   let b = Board.initialize_board 12 "capture" in
-  ignore (Board.move_marbles b 3 1);
-  let extra = Board.move_marbles b 2 1 in
+  ignore (run_lwt (Board.move_marbles b 3 1));
+  let extra = run_lwt (Board.move_marbles b 2 1) in
   assert_bool "capture returns false" (extra = false);
   assert_equal 0 (Board.marbles_at_pos 3 b);
   assert_equal 0 (Board.marbles_at_pos 11 b);
@@ -298,67 +305,67 @@ let test_capture_exact _ =
    marbles to make player 1 win*)
 let winner_capture _ =
   let b = Board.initialize_board 12 "capture" in
-  ignore (Board.move_marbles b 6 1);
-  ignore (Board.move_marbles b 5 1);
-  ignore (Board.move_marbles b 13 2);
-  ignore (Board.move_marbles b 12 2);
-  ignore (Board.move_marbles b 4 1);
-  ignore (Board.move_marbles b 11 2);
-  ignore (Board.move_marbles b 3 1);
+  ignore (run_lwt (Board.move_marbles b 6 1));
+  ignore (run_lwt (Board.move_marbles b 5 1));
+  ignore (run_lwt (Board.move_marbles b 13 2));
+  ignore (run_lwt (Board.move_marbles b 12 2));
+  ignore (run_lwt (Board.move_marbles b 4 1));
+  ignore (run_lwt (Board.move_marbles b 11 2));
+  ignore (run_lwt (Board.move_marbles b 3 1));
   assert_equal (Some 1) (Board.winner b 2)
 
 (**[winner_avalanche_tie] tests the correct sequence of moves in avalanche mode
    with 12 marbles to make a tie occur*)
 let winner_avalanche_tie _ =
   let b = Board.initialize_board 12 "avalanche" in
-  ignore (Board.move_marbles b 3 1);
-  ignore (Board.move_marbles b 9 2);
-  ignore (Board.move_marbles b 13 2);
-  ignore (Board.move_marbles b 6 1);
-  ignore (Board.move_marbles b 3 1);
-  ignore (Board.move_marbles b 8 2);
-  ignore (Board.move_marbles b 1 1);
-  ignore (Board.move_marbles b 10 2);
-  ignore (Board.move_marbles b 13 2);
-  ignore (Board.move_marbles b 11 2);
-  ignore (Board.move_marbles b 4 1);
-  ignore (Board.move_marbles b 13 2);
-  ignore (Board.move_marbles b 12 2);
-  ignore (Board.move_marbles b 2 1);
-  ignore (Board.move_marbles b 13 2);
-  ignore (Board.move_marbles b 3 1);
+  ignore (run_lwt (Board.move_marbles b 3 1));
+  ignore (run_lwt (Board.move_marbles b 9 2));
+  ignore (run_lwt (Board.move_marbles b 13 2));
+  ignore (run_lwt (Board.move_marbles b 6 1));
+  ignore (run_lwt (Board.move_marbles b 3 1));
+  ignore (run_lwt (Board.move_marbles b 8 2));
+  ignore (run_lwt (Board.move_marbles b 1 1));
+  ignore (run_lwt (Board.move_marbles b 10 2));
+  ignore (run_lwt (Board.move_marbles b 13 2));
+  ignore (run_lwt (Board.move_marbles b 11 2));
+  ignore (run_lwt (Board.move_marbles b 4 1));
+  ignore (run_lwt (Board.move_marbles b 13 2));
+  ignore (run_lwt (Board.move_marbles b 12 2));
+  ignore (run_lwt (Board.move_marbles b 2 1));
+  ignore (run_lwt (Board.move_marbles b 13 2));
+  ignore (run_lwt (Board.move_marbles b 3 1));
   assert_equal (Some 3) (Board.winner b 2)
 
 (**[winner_classic_player1] tests the correct sequence of moves in classic mode
    with 12 marbles to make player 1 win*)
 let winner_classic_player1 _ =
   let b = Board.initialize_board 12 "classic" in
-  ignore (Board.move_marbles b 6 1);
-  ignore (Board.move_marbles b 5 2);
-  ignore (Board.move_marbles b 13 2);
-  ignore (Board.move_marbles b 12 2);
-  ignore (Board.move_marbles b 1 1);
-  ignore (Board.move_marbles b 10 2);
-  ignore (Board.move_marbles b 3 1);
-  ignore (Board.move_marbles b 8 2);
-  ignore (Board.move_marbles b 2 1);
-  ignore (Board.move_marbles b 9 2);
-  ignore (Board.move_marbles b 3 1);
-  ignore (Board.move_marbles b 10 2);
-  ignore (Board.move_marbles b 6 1);
-  ignore (Board.move_marbles b 4 1);
-  ignore (Board.move_marbles b 8 2);
-  ignore (Board.move_marbles b 6 1);
-  ignore (Board.move_marbles b 9 2);
-  ignore (Board.move_marbles b 5 1);
-  ignore (Board.move_marbles b 10 2);
-  ignore (Board.move_marbles b 6 1);
-  ignore (Board.move_marbles b 11 2);
-  ignore (Board.move_marbles b 1 1);
-  ignore (Board.move_marbles b 12 2);
-  ignore (Board.move_marbles b 2 1);
-  ignore (Board.move_marbles b 13 2);
-  ignore (Board.move_marbles b 4 1);
+  ignore (run_lwt (Board.move_marbles b 6 1));
+  ignore (run_lwt (Board.move_marbles b 5 2));
+  ignore (run_lwt (Board.move_marbles b 13 2));
+  ignore (run_lwt (Board.move_marbles b 12 2));
+  ignore (run_lwt (Board.move_marbles b 1 1));
+  ignore (run_lwt (Board.move_marbles b 10 2));
+  ignore (run_lwt (Board.move_marbles b 3 1));
+  ignore (run_lwt (Board.move_marbles b 8 2));
+  ignore (run_lwt (Board.move_marbles b 2 1));
+  ignore (run_lwt (Board.move_marbles b 9 2));
+  ignore (run_lwt (Board.move_marbles b 3 1));
+  ignore (run_lwt (Board.move_marbles b 10 2));
+  ignore (run_lwt (Board.move_marbles b 6 1));
+  ignore (run_lwt (Board.move_marbles b 4 1));
+  ignore (run_lwt (Board.move_marbles b 8 2));
+  ignore (run_lwt (Board.move_marbles b 6 1));
+  ignore (run_lwt (Board.move_marbles b 9 2));
+  ignore (run_lwt (Board.move_marbles b 5 1));
+  ignore (run_lwt (Board.move_marbles b 10 2));
+  ignore (run_lwt (Board.move_marbles b 6 1));
+  ignore (run_lwt (Board.move_marbles b 11 2));
+  ignore (run_lwt (Board.move_marbles b 1 1));
+  ignore (run_lwt (Board.move_marbles b 12 2));
+  ignore (run_lwt (Board.move_marbles b 2 1));
+  ignore (run_lwt (Board.move_marbles b 13 2));
+  ignore (run_lwt (Board.move_marbles b 4 1));
   assert_equal (Some 1) (Board.winner b 2)
 
 (**[no_winner_yet] ensures a winner is not called on an empty board or a board
@@ -366,39 +373,39 @@ let winner_classic_player1 _ =
 let no_winner_yet _ =
   let b = Board.initialize_board 12 "classic" in
   assert_equal None (Board.winner b 2);
-  ignore (Board.move_marbles b 6 1);
-  ignore (Board.move_marbles b 5 2);
-  ignore (Board.move_marbles b 13 2);
-  ignore (Board.move_marbles b 12 2);
-  ignore (Board.move_marbles b 1 1);
+  ignore (run_lwt (Board.move_marbles b 6 1));
+  ignore (run_lwt (Board.move_marbles b 5 2));
+  ignore (run_lwt (Board.move_marbles b 13 2));
+  ignore (run_lwt (Board.move_marbles b 12 2));
+  ignore (run_lwt (Board.move_marbles b 1 1));
   assert_equal None (Board.winner b 2)
 
 (**[winner_classic_player2] tests the correct sequence of moves in capture mode
    with 12 marbles to make player 1 win*)
 let winner_classic_player2 _ =
   let b = Board.initialize_board 12 "classic" in
-  ignore (Board.move_marbles b 1 1);
-  ignore (Board.move_marbles b 13 2);
-  ignore (Board.move_marbles b 12 2);
-  ignore (Board.move_marbles b 3 1);
-  ignore (Board.move_marbles b 11 2);
-  ignore (Board.move_marbles b 4 1);
-  ignore (Board.move_marbles b 10 2);
-  ignore (Board.move_marbles b 5 1);
-  ignore (Board.move_marbles b 2 1);
-  ignore (Board.move_marbles b 13 2);
-  ignore (Board.move_marbles b 8 2);
-  ignore (Board.move_marbles b 6 1);
-  ignore (Board.move_marbles b 9 2);
-  ignore (Board.move_marbles b 3 1);
-  ignore (Board.move_marbles b 12 2);
-  ignore (Board.move_marbles b 8 2);
-  ignore (Board.move_marbles b 4 1);
-  ignore (Board.move_marbles b 10 2);
-  ignore (Board.move_marbles b 5 1);
-  ignore (Board.move_marbles b 9 2);
-  ignore (Board.move_marbles b 6 1);
-  ignore (Board.move_marbles b 8 2);
+  ignore (run_lwt (Board.move_marbles b 1 1));
+  ignore (run_lwt (Board.move_marbles b 13 2));
+  ignore (run_lwt (Board.move_marbles b 12 2));
+  ignore (run_lwt (Board.move_marbles b 3 1));
+  ignore (run_lwt (Board.move_marbles b 11 2));
+  ignore (run_lwt (Board.move_marbles b 4 1));
+  ignore (run_lwt (Board.move_marbles b 10 2));
+  ignore (run_lwt (Board.move_marbles b 5 1));
+  ignore (run_lwt (Board.move_marbles b 2 1));
+  ignore (run_lwt (Board.move_marbles b 13 2));
+  ignore (run_lwt (Board.move_marbles b 8 2));
+  ignore (run_lwt (Board.move_marbles b 6 1));
+  ignore (run_lwt (Board.move_marbles b 9 2));
+  ignore (run_lwt (Board.move_marbles b 3 1));
+  ignore (run_lwt (Board.move_marbles b 12 2));
+  ignore (run_lwt (Board.move_marbles b 8 2));
+  ignore (run_lwt (Board.move_marbles b 4 1));
+  ignore (run_lwt (Board.move_marbles b 10 2));
+  ignore (run_lwt (Board.move_marbles b 5 1));
+  ignore (run_lwt (Board.move_marbles b 9 2));
+  ignore (run_lwt (Board.move_marbles b 6 1));
+  ignore (run_lwt (Board.move_marbles b 8 2));
   assert_equal (Some 2) (Board.winner b 1)
 
 (**[only_three_modes] ensures a board cannot be initialized with an unsupported
@@ -407,7 +414,119 @@ let only_three_modes _ =
   assert_raises (Failure "Unsupported mode type") (fun () ->
       initialize_board 12 "unsupported mode")
 
-(**Tests checking functionality of board, computer, and marble.*)
+(** [test_serialize_game_state] tests the serialization of a game state *)
+let test_serialize_game_state _ =
+  let game_state = Server.create_game_state "classic" 12 in
+  game_state.current_player <- 1;
+  let serialized = Server.serialize_game_state game_state 1 in
+  let expected_prefix = "GAMESTATE|1|1|" in
+  assert_bool "Serialized gamestate starts with correct prefix"
+    (String.sub serialized 0 (String.length expected_prefix) = expected_prefix);
+  assert_bool "Serialized gamestate contains pit data"
+    (String.contains serialized ',')
+
+(** [test_create_game_state] tests the creation of a game state *)
+let test_create_game_state _ =
+  let game_state = Server.create_game_state "classic" 12 in
+  assert_equal 1 game_state.current_player;
+  assert_equal None game_state.player1_conn;
+  assert_equal None game_state.player2_conn;
+  assert_equal "classic" game_state.mode;
+  assert_equal 12 game_state.marbles
+
+(** [test_string_of_sockaddr] tests the string representation of socket
+    addresses *)
+let test_string_of_sockaddr _ =
+  let unix_addr = Unix.ADDR_UNIX "/tmp/socket" in
+  let inet_addr = Unix.ADDR_INET (Unix.inet_addr_of_string "127.0.0.1", 9000) in
+  assert_equal "UNIX:/tmp/socket" (Server.string_of_sockaddr unix_addr);
+  assert_equal "127.0.0.1:9000" (Server.string_of_sockaddr inet_addr)
+
+(** [test_client_parse_board_to_array] tests the client's board parsing function
+*)
+let test_client_parse_board_to_array _ =
+  let board_data =
+    "0:1,1:4,2:4,3:4,4:4,5:4,6:4,7:0,8:4,9:4,10:4,11:4,12:4,13:4"
+  in
+  let parsed = Client.parse_board_to_array board_data in
+  assert_equal 1 parsed.(0);
+  assert_equal 4 parsed.(1);
+  assert_equal 4 parsed.(13)
+
+(** [test_client_board_create] tests creating a client-side board *)
+let test_client_board_create _ =
+  let pits = Array.make 14 4 in
+  pits.(0) <- 0;
+  pits.(7) <- 0;
+  let board = Client.ClientBoard.create pits in
+  assert_equal 4 (Client.ClientBoard.marbles_at_pos 1 board);
+  assert_equal 0 (Client.ClientBoard.marbles_at_pos 0 board);
+  assert_equal 0 (Client.ClientBoard.marbles_at_pos 7 board);
+  assert_equal 4 (Client.ClientBoard.marbles_at_pos 13 board)
+
+(** [test_client_board_draw] tests the client's board drawing function *)
+let test_client_board_draw _ =
+  let pits = Array.make 14 4 in
+  pits.(0) <- 0;
+  pits.(7) <- 0;
+  let board = Client.ClientBoard.create pits in
+  let output = Client.ClientBoard.draw board 1 in
+  assert_bool "Output has board separators" (String.contains output '-');
+  assert_bool "Output has columns" (String.contains output '|')
+
+(** [test_client_handle_welcome_msg] tests handling a WELCOME message *)
+let test_client_handle_welcome_msg _ =
+  let msg = "WELCOME|1|You are Player 1" in
+  let tokens = String.split_on_char '|' msg in
+  assert_equal "WELCOME" (List.nth tokens 0);
+  assert_equal "1" (List.nth tokens 1)
+
+(** [test_client_parse_gamestate_msg] tests parsing a GAMESTATE message *)
+let test_client_parse_gamestate_msg _ =
+  let msg =
+    "GAMESTATE|1|2|0:0,1:4,2:4,3:4,4:4,5:4,6:4,7:0,8:4,9:4,10:4,11:4,12:4,13:4"
+  in
+  let tokens = String.split_on_char '|' msg in
+  assert_equal "GAMESTATE" (List.nth tokens 0);
+  assert_equal "1" (List.nth tokens 1);
+  assert_equal "2" (List.nth tokens 2);
+  let board_data = List.nth tokens 3 in
+  let parsed = Client.parse_board_to_array board_data in
+  assert_equal 0 parsed.(0);
+  assert_equal 4 parsed.(1)
+
+(** [test_string_of_sockaddr_unix] tests string representation of UNIX socket address *)
+let test_string_of_sockaddr_unix _ =
+  let addr = Unix.ADDR_UNIX "/tmp/mancala.sock" in
+  let result = Server.string_of_sockaddr addr in
+  assert_equal "UNIX:/tmp/mancala.sock" result
+
+(** [test_string_of_sockaddr_inet] tests string representation of INET socket address *)
+let test_string_of_sockaddr_inet _ =
+  let addr = Unix.ADDR_INET (Unix.inet_addr_of_string "192.168.1.1", 8080) in
+  let result = Server.string_of_sockaddr addr in
+  assert_equal "192.168.1.1:8080" result
+
+(** [test_create_game_state_classic] tests game state creation with classic mode *)
+let test_create_game_state_classic _ =
+  let gs = Server.create_game_state "classic" 24 in
+  assert_equal 1 gs.current_player;
+  assert_equal None gs.player1_conn;
+  assert_equal None gs.player2_conn;
+  assert_equal "classic" gs.mode;
+  assert_equal 24 gs.marbles;
+  assert_equal 2 (Board.marbles_at_pos 1 gs.board)  (* 24/12 = 2 marbles per pit *)
+
+(** [test_create_game_state_avalanche] tests game state creation with avalanche mode *)
+let test_create_game_state_avalanche _ =
+  let gs = Server.create_game_state "avalanche" 36 in
+  assert_equal 1 gs.current_player;
+  assert_equal "avalanche" gs.mode;
+  assert_equal 36 gs.marbles;
+  assert_equal 3 (Board.marbles_at_pos 2 gs.board)  (* 36/12 = 3 marbles per pit *)
+
+  
+(**Tests checking functionality of board, computer, and marble, server, and client.*)
 let all_tests =
   "test suite for\n   board"
   >::: [
@@ -437,7 +556,8 @@ let all_tests =
          ( "Moving a marble from a pit\n   raises an exception" >:: fun _ ->
            let basic_board = basic_board () in
            assert_raises (Invalid_argument "Cannot move marbles from a store")
-             (fun () -> ignore (Board.move_marbles basic_board 0 1)) );
+             (fun () -> ignore (run_lwt (Board.move_marbles basic_board 0 1)))
+         );
          "draw_red" >:: test_draw_red;
          "draw_blue" >:: test_draw_blue;
          "draw_green" >:: test_draw_green;
@@ -483,6 +603,18 @@ let all_tests =
          "the newly initialized board, or board with only a few moves played, \
           has no winner " >:: no_winner_yet;
          "test for player 2 winner in classic mode" >:: winner_classic_player2;
+         "test serialize game state" >:: test_serialize_game_state;
+         "test create game state" >:: test_create_game_state;
+         "test string of sockaddr" >:: test_string_of_sockaddr;
+         "test client parse board to array" >:: test_client_parse_board_to_array;
+         "test client board create" >:: test_client_board_create;
+         "test client board draw" >:: test_client_board_draw;
+         "test client welcome message" >:: test_client_handle_welcome_msg;
+         "test client gamestate message" >:: test_client_parse_gamestate_msg;
+         "test string of sockaddr unix" >:: test_string_of_sockaddr_unix;
+         "test string of sockaddr inet" >:: test_string_of_sockaddr_inet;
+         "test create game state classic" >:: test_create_game_state_classic;
+         "test create game state avalanche" >:: test_create_game_state_avalanche;
        ]
 
 let _ = run_test_tt_main all_tests

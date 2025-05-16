@@ -67,7 +67,7 @@ let initialize_board marbles mode =
       | "classic" -> Classic
       | "avalanche" -> Avalanche
       | "capture" -> Capture
-      | _ -> failwith "Unsupported mode type"
+      | _ -> failwith "Unsupported mode type"[@coverage off]
     in
     { board; mode = m }
 
@@ -278,14 +278,13 @@ let move_marbles (board : t) pos player =
 
     match board.mode with
     | Classic ->
-        Lwt_main.run
-          (Lwt.bind
-             (move_helper_lwt pos (marbles_list pos board) (new_board pos board)
-                player)
-             (fun new_board_state ->
-               board.board <- new_board_state;
-               Lwt.return ()));
-        if (p1 && new_pos = 7) || (p2 && new_pos = 0) then true else false
+        (* Convert from synchronous to asynchronous *)
+        let%lwt new_board_state =
+          move_helper_lwt pos (marbles_list pos board) (new_board pos board)
+            player
+        in
+        board.board <- new_board_state;
+        Lwt.return ((p1 && new_pos = 7) || (p2 && new_pos = 0))
     | Avalanche ->
         let rec move_avalanche_lwt p b =
           let marbles = MancalaBoard.find p b.board in
@@ -301,16 +300,15 @@ let move_marbles (board : t) pos player =
               else if marbles_at_pos landed b = 1 then Lwt.return false
               else move_avalanche_lwt landed b)
         in
-        Lwt_main.run (move_avalanche_lwt pos board)
+        move_avalanche_lwt pos board
     | Capture ->
-        Lwt_main.run
-          (Lwt.bind
-             (move_helper_lwt pos (marbles_list pos board) (new_board pos board)
-                player)
-             (fun new_board_state ->
-               board.board <- new_board_state;
-               Lwt.return ()));
-        if (p1 && new_pos = 7) || (p2 && new_pos = 0) then true
+        let%lwt new_board_state =
+          move_helper_lwt pos (marbles_list pos board) (new_board pos board)
+            player
+        in
+        board.board <- new_board_state;
+
+        if (p1 && new_pos = 7) || (p2 && new_pos = 0) then Lwt.return true
         else if
           p1
           && (new_pos >= 1 && new_pos <= 6)
@@ -322,7 +320,7 @@ let move_marbles (board : t) pos player =
              && marbles_at_pos (14 - new_pos) board > 0
         then begin
           let mancala_index = if p1 then 7 else 0 in
-          Lwt_main.run (Lwt.bind (Lwt_unix.sleep 0.5) (fun () -> Lwt.return ()));
+          let%lwt () = Lwt_unix.sleep 0.5 in
           board.board <-
             MancalaBoard.add mancala_index
               (*captured stones + stone that landed in the empty hole added to
@@ -335,6 +333,7 @@ let move_marbles (board : t) pos player =
           board.board <- MancalaBoard.add new_pos [] board.board;
           draw board player;
           (* Redraw the board after capture *)
-          false
+          Lwt.return false
         end
-        else false
+        else Lwt.return false
+

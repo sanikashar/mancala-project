@@ -1,5 +1,6 @@
 open Final
 open Computer
+open Lwt
 
 (**[mode] determines who the players are: human vs human or human vs computer*)
 type mode =
@@ -95,6 +96,110 @@ let rec choose_game_difficulty () =
       print_endline "Invalid choice, please enter 1 or 2.";
       choose_game_difficulty ()
 
+(* Helper functions for server setup *)
+let choose_mode () =
+  ANSITerminal.print_string [ ANSITerminal.Bold ] "\nChoose your game mode:";
+  print_endline
+    "\n [1] Classic\n [2] Avalanche\n [3] Capture\n [i] More Information.";
+  let rec get_mode () =
+    let input = String.lowercase_ascii (read_line ()) in
+    match input with
+    | "1" -> "classic"
+    | "2" -> "avalanche"
+    | "3" -> "capture"
+    | "i" ->
+        ANSITerminal.print_string [ ANSITerminal.Bold ] "\nClassic Mode:\n";
+        print_endline
+          "You get an extra turn only if your last marble lands in your own \
+           Mancala. You may only move marbles from your own pits.\n";
+        ANSITerminal.print_string [ ANSITerminal.Bold ] "Avalanche Mode:\n";
+        print_endline
+          "You continue playing as long as your last marble lands in a \
+           non-empty pit—this includes pits on your opponent's side. If your \
+           last marble lands in a Mancala containing multiple marbles, you \
+           must choose another pit from your own side and keep playing, \
+           following the same avalanche rule.\n";
+        ANSITerminal.print_string [ ANSITerminal.Bold ] "Capture Mode:\n";
+        print_endline
+          "If your last marble lands in your Mancala, you get an extra turn. \
+           If it lands in an empty pit on your side, you capture all marbles \
+           directly opposite that pit. The captured marbles, along with your \
+           last marble, are added to your Mancala.\n\n";
+        get_mode ()
+    | "exit" ->
+        print_endline "Exiting now.";
+        exit 0
+    | _ ->
+        print_endline
+          "The provided input is not accepted. Please enter [1] for Classic, \
+           [2] for Avalanche, and [i] for more information.";
+        get_mode ()
+  in
+  get_mode ()
+
+let choose_marbles () =
+  ANSITerminal.print_string [ ANSITerminal.Bold ]
+    "\n\
+     How many marbles would you like to play with? Choose [12], [24], or [48]. ";
+  let rec get_marbles () =
+    let input = String.lowercase_ascii (read_line ()) in
+    match input with
+    | "12" -> 12
+    | "24" -> 24
+    | "48" -> 48
+    | "exit" ->
+        print_endline "Exiting now.";
+        exit 0
+    | _ ->
+        print_endline "That is not an approved number of marbles.";
+        get_marbles ()
+  in
+  get_marbles ()
+
+(* Function to set up a server *)
+let setup_server () =
+  ANSITerminal.print_string [ ANSITerminal.Bold ] "\nServer Setup:\n";
+  let rec get_port () =
+    print_endline "Enter the port number (1024-65535):";
+    try
+      let port = int_of_string (read_line ()) in
+      if port >= 1024 && port <= 65535 then port
+      else begin
+        print_endline "Port must be between 1024 and 65535.";
+        get_port ()
+      end
+    with _ ->
+      print_endline "Invalid port number.";
+      get_port ()
+  in
+
+  let port = get_port () in
+  let mode = choose_mode () in
+  let marbles = choose_marbles () in
+
+  print_endline "\nStarting Mancala server...";
+  print_endline "Press Ctrl+C to stop the server.";
+
+  (* Use the actual server interface *)
+  try
+    Server.start_server port mode marbles;
+    print_endline "Server stopped."
+  with e ->
+    print_endline ("Server error: " ^ Printexc.to_string e);
+    exit 1
+
+(* Function to connect to a server *)
+let connect_to_server () =
+  print_endline "\nConnecting to server...";
+
+  (* Use Lwt_main.run to execute the Lwt thread synchronously *)
+  try
+    Lwt_main.run (Lwt.return (Client.run_client ()));
+    print_endline "Client disconnected."
+  with e ->
+    print_endline ("Connection error: " ^ Printexc.to_string e);
+    exit 1
+
 (**[run_loop mode b i] continually steps the game on board [b] forward using [i]
    to keep track of which player's turn it is and [mode] to tell the computer
    what level of difficulty to play at (if applicable) *)
@@ -115,8 +220,9 @@ let rec run_loop mode b i =
         in
         print_endline ("Computer chooses pit " ^ string_of_int pit ^ "...");
         Unix.sleep 1;
-        ignore (Board.move_marbles b pit current_player);
-        run_loop mode b (i + 1))
+        (* Modified: Use Lwt_main.run to wait for the completion of move_marbles *)
+        let extra_turn = Lwt_main.run (Board.move_marbles b pit current_player) in
+        if extra_turn then run_loop mode b i else run_loop mode b (i + 1))
       else
         let () =
           try
@@ -144,7 +250,9 @@ let rec run_loop mode b i =
             | "1" | "2" | "3" | "4" | "5" | "6" ->
                 let current_player = ((i + 1) mod 2) + 1 in
                 let pit = (7 * current_player) - int_of_string input in
-                if Board.move_marbles b pit current_player then
+                (* Modified: Use Lwt_main.run to wait for the completion of move_marbles *)
+                let extra_turn = Lwt_main.run (Board.move_marbles b pit current_player) in
+                if extra_turn then
                   run_loop mode b i
                 else run_loop mode b (i + 1)
             | "7" | "0" ->
@@ -210,10 +318,10 @@ let create_board () =
            following the same avalanche rule.\n";
         ANSITerminal.print_string [ ANSITerminal.Bold ] "Capture Mode:\n";
         print_endline
-          "If your last marble lands in your Mancala, you get an \
-           extra turn. If it lands in an empty pit on your side, you capture \
-           all marbles directly opposite that pit. The captured marbles, along \
-           with your last marble, are added to your Mancala.\n\n";
+          "If your last marble lands in your Mancala, you get an extra turn. \
+           If it lands in an empty pit on your side, you capture all marbles \
+           directly opposite that pit. The captured marbles, along with your \
+           last marble, are added to your Mancala.\n\n";
         choose_mode ()
     | "exit" ->
         print_endline "Exiting now.";
@@ -226,7 +334,8 @@ let create_board () =
   in
   let rec choose_num () =
     ANSITerminal.print_string [ ANSITerminal.Bold ]
-      "\nHow many marbles would you like to play with? Choose [12], [24], or \
+      "\n\
+       How many marbles would you like to play with? Choose [12], [24], or \
        [48]. ";
     let input = String.lowercase_ascii (read_line ()) in
     match input with
@@ -246,27 +355,33 @@ let create_board () =
 (**[run_welcome ()] welcomes the user to the game and provides the option to
    play, get help, read mancala instructions, or exit *)
 let rec run_welcome () =
-  ANSITerminal.print_string [ ANSITerminal.Bold ] "Would you like to\n";
+  ANSITerminal.print_string [ ANSITerminal.Bold ] "\nWould you like to\n";
   print_endline
     "[1] Start a new game.\n\
-     [2] Start a server game.\n\
-     [3] Learn our commands.\n\
-     [4] Review the rules of Mancala.\n\
-     [5] Exit.";
+     [2] Start a game server.\n\
+     [3] Connect to a game server.\n\
+     [4] Learn our commands.\n\
+     [5] Review the rules of Mancala.\n\
+     [6] Exit.";
   match String.lowercase_ascii (read_line ()) with
   | "1" ->
       let m = choose_game_difficulty () in
       let b = create_board () in
       run_loop m b 1;
       run_welcome ()
-  | "2" -> ()
+  | "2" ->
+      setup_server ();
+      run_welcome ()
   | "3" ->
-      run_help ();
+      connect_to_server ();
       run_welcome ()
   | "4" ->
-      run_instructions ();
+      run_help ();
       run_welcome ()
   | "5" ->
+      run_instructions ();
+      run_welcome ()
+  | "6" ->
       print_endline "Exiting now!";
       exit 0
   | _ ->
@@ -278,10 +393,14 @@ let rec run_welcome () =
 (**[()] runs the driver *)
 
 let () =
-  ANSITerminal.resize 80 100;
-  ANSITerminal.erase Above;
-  ANSITerminal.set_cursor 0 0;
-  ANSITerminal.print_string
-    [ ANSITerminal.Bold; ANSITerminal.magenta ]
-    "Welcome to (Professor) Mohan's Mancala Mania!\n";
-  run_welcome ()
+  try
+    ANSITerminal.resize 80 100;
+    ANSITerminal.erase Above;
+    ANSITerminal.set_cursor 0 0;
+    ANSITerminal.print_string
+      [ ANSITerminal.Bold; ANSITerminal.magenta ]
+      "Welcome to (Professor) Mohan's Mancala Mania!\n";
+    run_welcome ()
+  with e ->
+    Printf.printf "Error: %s\n" (Printexc.to_string e);
+    exit 1

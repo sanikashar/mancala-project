@@ -10,13 +10,13 @@ val initialize_board : int -> string -> t
 val marbles_at_pos : int -> t -> int
 (**[marbles_at_post board pos] is the number of marbles at [pos] in [board].*)
 
-val move_marbles : t -> int -> int -> bool
-(**[move_marbles board pos player] moves all marbles at [pos] for [player]. The marbles are one by
-   one dropped into the successors of [pos] (excluding the opponent's mancala)
-   until all of them have been distributed. If the last marble dropped is one's
-   own mancala, the player gets to go again and [move_marbles] is true.
-   Otherwise, [move_marbles is false]. Raises [Invalid_arg] if [pos] does not
-   exist on [board]*)
+val move_marbles : t -> int -> int -> bool Lwt.t
+(**[move_marbles board pos player] moves all marbles at [pos] for [player]. The
+   marbles are one by one dropped into the successors of [pos] (excluding the
+   opponent's mancala) until all of them have been distributed. If the last
+   marble dropped is one's own mancala, the player gets to go again and
+   [move_marbles] is true. Otherwise, [move_marbles is false]. Raises
+   [Invalid_arg] if [pos] does not exist on [board]*)
 
 val winner : t -> int -> int option
 (**[winner board player] is the player number of the game's winner, [Some 1] or
