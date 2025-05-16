@@ -11,12 +11,12 @@ val marbles_at_pos : int -> t -> int
 (**[marbles_at_post board pos] is the number of marbles at [pos] in [board].*)
 
 val move_marbles : t -> int -> int -> bool
-(**[move_marbles board pos player] moves all marbles at [pos] for [player]. The marbles are one by
-   one dropped into the successors of [pos] (excluding the opponent's mancala)
-   until all of them have been distributed. If the last marble dropped is one's
-   own mancala, the player gets to go again and [move_marbles] is true.
-   Otherwise, [move_marbles is false]. Raises [Invalid_arg] if [pos] does not
-   exist on [board]*)
+(**[move_marbles board pos player] moves all marbles at [pos] for [player]. The
+   marbles are one by one dropped into the successors of [pos] (excluding the
+   opponent's mancala) until all of them have been distributed. If the last
+   marble dropped is one's own mancala, the player gets to go again and
+   [move_marbles] is true. Otherwise, [move_marbles is false]. Raises
+   [Invalid_arg] if [pos] does not exist on [board]*)
 
 val winner : t -> int -> int option
 (**[winner board player] is the player number of the game's winner, [Some 1] or
@@ -41,10 +41,6 @@ val random_color : unit -> string
 (**[random_color ()] returns one of ["red"; "yellow"; "green"; "blue"] based on
    randomness *)
 
-val export_board_state : t -> (int * int) list
-(** [export_board_state board] returns a list of (position, marble_count) pairs
-*)
-
-val apply_board_state : t -> (int * int) list -> unit
-(** [apply_board_state board state] updates the board to reflect the given state
-*)
+val string_rep : t -> int -> string
+(**[string_rep board player] returns a string representation of [board] in
+   [player]'s point of view.*)
