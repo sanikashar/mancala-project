@@ -17,6 +17,9 @@ let test_skeleton msg expected real =
 let marble_count msg expected reality =
   msg >:: fun _ -> assert_equal expected reality ~printer:string_of_int
 
+(** [run_lwt p] runs the Lwt promise [p] and returns its result *)
+let run_lwt p = Lwt_main.run p
+
 (**[test_draw_red] makes sure that creating a red marble and drawing it produces
    the correct escape sequence for red**)
 let test_draw_red _ =
@@ -126,21 +129,21 @@ let test_initialize_mode_various _ =
 (**[test_move_wraps_around] Large pit count will wrap around the board**)
 let test_move_wraps_around _ =
   let b = Board.initialize_board 180 "classic" in
-  ignore (Board.move_marbles b 1 1);
+  ignore (run_lwt (Board.move_marbles b 1 1));
   assert_bool "wrap moved some marbles" (Board.marbles_at_pos 3 b > 0)
 
 (**[test_move_after_wrap_extra_turn_flag] Verifies extra turn after wrapping
    around board**)
 let test_move_after_wrap_extra_turn_flag _ =
   let b = Board.initialize_board 24 "classic" in
-  assert_equal false (Board.move_marbles b 6 1)
+  assert_equal false (run_lwt (Board.move_marbles b 6 1))
 
 (**[test_sequence_of_moves] Many moves clear the correct pits**)
 let test_sequence_of_moves _ =
   let b = basic_board () in
-  ignore (Board.move_marbles b 1 1);
-  ignore (Board.move_marbles b 2 2);
-  ignore (Board.move_marbles b 3 1);
+  ignore (run_lwt (Board.move_marbles b 1 1));
+  ignore (run_lwt (Board.move_marbles b 2 2));
+  ignore (run_lwt (Board.move_marbles b 3 1));
   assert_equal 0 (Board.marbles_at_pos 1 b);
   assert_equal 0 (Board.marbles_at_pos 2 b);
   assert_equal 0 (Board.marbles_at_pos 3 b)
@@ -162,7 +165,7 @@ let test_move_store_exact_message _ =
   let b = basic_board () in
   let msg =
     try
-      let _ = Board.move_marbles b 7 2 in
+      let _ = run_lwt (Board.move_marbles b 7 2) in
       ""
     with Invalid_argument m -> m
   in
@@ -172,7 +175,7 @@ let test_move_store_exact_message _ =
    move**)
 let test_available_moves_after_some_moves _ =
   let b = basic_board () in
-  ignore (Board.move_marbles b 1 1);
+  ignore (run_lwt (Board.move_marbles b 1 1));
   let moves1 = Computer.available_moves b Player1 in
   assert_bool "pit 1 removed" (not (List.mem 1 moves1))
 
@@ -221,9 +224,9 @@ let test_computer_randomness_bounds _ =
 (**[test_batch_moves_no_crash] Many moves in a row do not result in any errors**)
 let test_batch_moves_no_crash _ =
   let b = basic_board () in
-  ignore (Board.move_marbles b 1 1);
+  ignore (run_lwt (Board.move_marbles b 1 1));
   assert_raises (Invalid_argument "Pit 1 is empty.") (fun () ->
-      ignore (Board.move_marbles b 1 1))
+      ignore (run_lwt (Board.move_marbles b 1 1)))
 
 (**[test_batch_random_color_distribution] random_color covers all four colors
    eventually **)
@@ -243,43 +246,45 @@ let test_batch_random_color_distribution _ =
    recurses and returns false**)
 let test_avalanche_simple _ =
   let b = Board.initialize_board 24 "avalanche" in
-  let extra = Board.move_marbles b 1 1 in
+  let extra = run_lwt (Board.move_marbles b 1 1) in
   assert_bool "avalanche should stop" (extra = false)
 
 (**[test_avalanche_extra_turn] In Avalanche mode, landing in your store gives an
    extra turn**)
 let test_avalanche_extra_turn _ =
   let b = Board.initialize_board 24 "avalanche" in
-  assert_bool "should get extra turn" (Board.move_marbles b 5 1)
+  assert_bool "should get extra turn" (run_lwt (Board.move_marbles b 5 1))
 
 (**[test_capture_simple] In Capture mode, landing in an empty own pit captures
-   the opponent’s marbles**)
+   the opponent's marbles**)
 let test_capture_simple _ =
   let b = Board.initialize_board 24 "capture" in
-  ignore (Board.move_marbles b 3 1);
-  let extra = Board.move_marbles b 2 1 in
+  ignore (run_lwt (Board.move_marbles b 3 1));
+  let extra = run_lwt (Board.move_marbles b 2 1) in
   assert_bool "capture returns false" (extra = false)
 
 (**[test_capture_extra_turn] In Capture mode, landing in your store gives an
    extra turn**)
 let test_capture_extra_turn _ =
   let b = Board.initialize_board 24 "capture" in
-  assert_bool "no extra turn on pit 6" (Board.move_marbles b 6 1 = false);
-  assert_bool "extra turn on landing in store" (Board.move_marbles b 5 1)
+  assert_bool "no extra turn on pit 6" 
+    (run_lwt (Board.move_marbles b 6 1) = false);
+  assert_bool "extra turn on landing in store" 
+    (run_lwt (Board.move_marbles b 5 1))
 
 (**[test_avalanche_recursive] In Avalanche mode, if the landing pit is valid,
    the recursion branch is run**)
 let test_avalanche_recursive _ =
   let b = Board.initialize_board 36 "avalanche" in
   assert_bool "avalanche recursion returns false"
-    (Board.move_marbles b 2 1 = false)
+    (run_lwt (Board.move_marbles b 2 1) = false)
 
 (**[test_capture_recursive] In Capture mode, when landing in your own pit with
    exactly one and opposite non-empty, the capture branch will run**)
 let test_capture_recursive _ =
   let b = Board.initialize_board 36 "capture" in
-  let r1 = Board.move_marbles b 2 1 in
-  let r2 = Board.move_marbles b 3 2 in
+  let r1 = run_lwt (Board.move_marbles b 2 1) in
+  let r2 = run_lwt (Board.move_marbles b 3 2) in
   assert_bool "First capture-mode move returned bool" (r1 = true || r1 = false);
   assert_bool "Second capture-mode move returned bool" (r2 = true || r2 = false)
 
@@ -287,8 +292,8 @@ let test_capture_recursive _ =
    moves will call the capture branch*)
 let test_capture_exact _ =
   let b = Board.initialize_board 12 "capture" in
-  ignore (Board.move_marbles b 3 1);
-  let extra = Board.move_marbles b 2 1 in
+  ignore (run_lwt (Board.move_marbles b 3 1));
+  let extra = run_lwt (Board.move_marbles b 2 1) in
   assert_bool "capture returns false" (extra = false);
   assert_equal 0 (Board.marbles_at_pos 3 b);
   assert_equal 0 (Board.marbles_at_pos 11 b);
@@ -298,67 +303,67 @@ let test_capture_exact _ =
    marbles to make player 1 win*)
 let winner_capture _ =
   let b = Board.initialize_board 12 "capture" in
-  ignore (Board.move_marbles b 6 1);
-  ignore (Board.move_marbles b 5 1);
-  ignore (Board.move_marbles b 13 2);
-  ignore (Board.move_marbles b 12 2);
-  ignore (Board.move_marbles b 4 1);
-  ignore (Board.move_marbles b 11 2);
-  ignore (Board.move_marbles b 3 1);
+  ignore (run_lwt (Board.move_marbles b 6 1));
+  ignore (run_lwt (Board.move_marbles b 5 1));
+  ignore (run_lwt (Board.move_marbles b 13 2));
+  ignore (run_lwt (Board.move_marbles b 12 2));
+  ignore (run_lwt (Board.move_marbles b 4 1));
+  ignore (run_lwt (Board.move_marbles b 11 2));
+  ignore (run_lwt (Board.move_marbles b 3 1));
   assert_equal (Some 1) (Board.winner b 2)
 
 (**[winner_avalanche_tie] tests the correct sequence of moves in avalanche mode
    with 12 marbles to make a tie occur*)
 let winner_avalanche_tie _ =
   let b = Board.initialize_board 12 "avalanche" in
-  ignore (Board.move_marbles b 3 1);
-  ignore (Board.move_marbles b 9 2);
-  ignore (Board.move_marbles b 13 2);
-  ignore (Board.move_marbles b 6 1);
-  ignore (Board.move_marbles b 3 1);
-  ignore (Board.move_marbles b 8 2);
-  ignore (Board.move_marbles b 1 1);
-  ignore (Board.move_marbles b 10 2);
-  ignore (Board.move_marbles b 13 2);
-  ignore (Board.move_marbles b 11 2);
-  ignore (Board.move_marbles b 4 1);
-  ignore (Board.move_marbles b 13 2);
-  ignore (Board.move_marbles b 12 2);
-  ignore (Board.move_marbles b 2 1);
-  ignore (Board.move_marbles b 13 2);
-  ignore (Board.move_marbles b 3 1);
+  ignore (run_lwt (Board.move_marbles b 3 1));
+  ignore (run_lwt (Board.move_marbles b 9 2));
+  ignore (run_lwt (Board.move_marbles b 13 2));
+  ignore (run_lwt (Board.move_marbles b 6 1));
+  ignore (run_lwt (Board.move_marbles b 3 1));
+  ignore (run_lwt (Board.move_marbles b 8 2));
+  ignore (run_lwt (Board.move_marbles b 1 1));
+  ignore (run_lwt (Board.move_marbles b 10 2));
+  ignore (run_lwt (Board.move_marbles b 13 2));
+  ignore (run_lwt (Board.move_marbles b 11 2));
+  ignore (run_lwt (Board.move_marbles b 4 1));
+  ignore (run_lwt (Board.move_marbles b 13 2));
+  ignore (run_lwt (Board.move_marbles b 12 2));
+  ignore (run_lwt (Board.move_marbles b 2 1));
+  ignore (run_lwt (Board.move_marbles b 13 2));
+  ignore (run_lwt (Board.move_marbles b 3 1));
   assert_equal (Some 3) (Board.winner b 2)
 
 (**[winner_classic_player1] tests the correct sequence of moves in classic mode
    with 12 marbles to make player 1 win*)
 let winner_classic_player1 _ =
   let b = Board.initialize_board 12 "classic" in
-  ignore (Board.move_marbles b 6 1);
-  ignore (Board.move_marbles b 5 2);
-  ignore (Board.move_marbles b 13 2);
-  ignore (Board.move_marbles b 12 2);
-  ignore (Board.move_marbles b 1 1);
-  ignore (Board.move_marbles b 10 2);
-  ignore (Board.move_marbles b 3 1);
-  ignore (Board.move_marbles b 8 2);
-  ignore (Board.move_marbles b 2 1);
-  ignore (Board.move_marbles b 9 2);
-  ignore (Board.move_marbles b 3 1);
-  ignore (Board.move_marbles b 10 2);
-  ignore (Board.move_marbles b 6 1);
-  ignore (Board.move_marbles b 4 1);
-  ignore (Board.move_marbles b 8 2);
-  ignore (Board.move_marbles b 6 1);
-  ignore (Board.move_marbles b 9 2);
-  ignore (Board.move_marbles b 5 1);
-  ignore (Board.move_marbles b 10 2);
-  ignore (Board.move_marbles b 6 1);
-  ignore (Board.move_marbles b 11 2);
-  ignore (Board.move_marbles b 1 1);
-  ignore (Board.move_marbles b 12 2);
-  ignore (Board.move_marbles b 2 1);
-  ignore (Board.move_marbles b 13 2);
-  ignore (Board.move_marbles b 4 1);
+  ignore (run_lwt (Board.move_marbles b 6 1));
+  ignore (run_lwt (Board.move_marbles b 5 2));
+  ignore (run_lwt (Board.move_marbles b 13 2));
+  ignore (run_lwt (Board.move_marbles b 12 2));
+  ignore (run_lwt (Board.move_marbles b 1 1));
+  ignore (run_lwt (Board.move_marbles b 10 2));
+  ignore (run_lwt (Board.move_marbles b 3 1));
+  ignore (run_lwt (Board.move_marbles b 8 2));
+  ignore (run_lwt (Board.move_marbles b 2 1));
+  ignore (run_lwt (Board.move_marbles b 9 2));
+  ignore (run_lwt (Board.move_marbles b 3 1));
+  ignore (run_lwt (Board.move_marbles b 10 2));
+  ignore (run_lwt (Board.move_marbles b 6 1));
+  ignore (run_lwt (Board.move_marbles b 4 1));
+  ignore (run_lwt (Board.move_marbles b 8 2));
+  ignore (run_lwt (Board.move_marbles b 6 1));
+  ignore (run_lwt (Board.move_marbles b 9 2));
+  ignore (run_lwt (Board.move_marbles b 5 1));
+  ignore (run_lwt (Board.move_marbles b 10 2));
+  ignore (run_lwt (Board.move_marbles b 6 1));
+  ignore (run_lwt (Board.move_marbles b 11 2));
+  ignore (run_lwt (Board.move_marbles b 1 1));
+  ignore (run_lwt (Board.move_marbles b 12 2));
+  ignore (run_lwt (Board.move_marbles b 2 1));
+  ignore (run_lwt (Board.move_marbles b 13 2));
+  ignore (run_lwt (Board.move_marbles b 4 1));
   assert_equal (Some 1) (Board.winner b 2)
 
 (**[no_winner_yet] ensures a winner is not called on an empty board or a board
@@ -366,39 +371,39 @@ let winner_classic_player1 _ =
 let no_winner_yet _ =
   let b = Board.initialize_board 12 "classic" in
   assert_equal None (Board.winner b 2);
-  ignore (Board.move_marbles b 6 1);
-  ignore (Board.move_marbles b 5 2);
-  ignore (Board.move_marbles b 13 2);
-  ignore (Board.move_marbles b 12 2);
-  ignore (Board.move_marbles b 1 1);
+  ignore (run_lwt (Board.move_marbles b 6 1));
+  ignore (run_lwt (Board.move_marbles b 5 2));
+  ignore (run_lwt (Board.move_marbles b 13 2));
+  ignore (run_lwt (Board.move_marbles b 12 2));
+  ignore (run_lwt (Board.move_marbles b 1 1));
   assert_equal None (Board.winner b 2)
 
 (**[winner_classic_player2] tests the correct sequence of moves in capture mode
    with 12 marbles to make player 1 win*)
 let winner_classic_player2 _ =
   let b = Board.initialize_board 12 "classic" in
-  ignore (Board.move_marbles b 1 1);
-  ignore (Board.move_marbles b 13 2);
-  ignore (Board.move_marbles b 12 2);
-  ignore (Board.move_marbles b 3 1);
-  ignore (Board.move_marbles b 11 2);
-  ignore (Board.move_marbles b 4 1);
-  ignore (Board.move_marbles b 10 2);
-  ignore (Board.move_marbles b 5 1);
-  ignore (Board.move_marbles b 2 1);
-  ignore (Board.move_marbles b 13 2);
-  ignore (Board.move_marbles b 8 2);
-  ignore (Board.move_marbles b 6 1);
-  ignore (Board.move_marbles b 9 2);
-  ignore (Board.move_marbles b 3 1);
-  ignore (Board.move_marbles b 12 2);
-  ignore (Board.move_marbles b 8 2);
-  ignore (Board.move_marbles b 4 1);
-  ignore (Board.move_marbles b 10 2);
-  ignore (Board.move_marbles b 5 1);
-  ignore (Board.move_marbles b 9 2);
-  ignore (Board.move_marbles b 6 1);
-  ignore (Board.move_marbles b 8 2);
+  ignore (run_lwt (Board.move_marbles b 1 1));
+  ignore (run_lwt (Board.move_marbles b 13 2));
+  ignore (run_lwt (Board.move_marbles b 12 2));
+  ignore (run_lwt (Board.move_marbles b 3 1));
+  ignore (run_lwt (Board.move_marbles b 11 2));
+  ignore (run_lwt (Board.move_marbles b 4 1));
+  ignore (run_lwt (Board.move_marbles b 10 2));
+  ignore (run_lwt (Board.move_marbles b 5 1));
+  ignore (run_lwt (Board.move_marbles b 2 1));
+  ignore (run_lwt (Board.move_marbles b 13 2));
+  ignore (run_lwt (Board.move_marbles b 8 2));
+  ignore (run_lwt (Board.move_marbles b 6 1));
+  ignore (run_lwt (Board.move_marbles b 9 2));
+  ignore (run_lwt (Board.move_marbles b 3 1));
+  ignore (run_lwt (Board.move_marbles b 12 2));
+  ignore (run_lwt (Board.move_marbles b 8 2));
+  ignore (run_lwt (Board.move_marbles b 4 1));
+  ignore (run_lwt (Board.move_marbles b 10 2));
+  ignore (run_lwt (Board.move_marbles b 5 1));
+  ignore (run_lwt (Board.move_marbles b 9 2));
+  ignore (run_lwt (Board.move_marbles b 6 1));
+  ignore (run_lwt (Board.move_marbles b 8 2));
   assert_equal (Some 2) (Board.winner b 1)
 
 (**[only_three_modes] ensures a board cannot be initialized with an unsupported
@@ -437,7 +442,7 @@ let all_tests =
          ( "Moving a marble from a pit\n   raises an exception" >:: fun _ ->
            let basic_board = basic_board () in
            assert_raises (Invalid_argument "Cannot move marbles from a store")
-             (fun () -> ignore (Board.move_marbles basic_board 0 1)) );
+             (fun () -> ignore (run_lwt (Board.move_marbles basic_board 0 1))) );
          "draw_red" >:: test_draw_red;
          "draw_blue" >:: test_draw_blue;
          "draw_green" >:: test_draw_green;

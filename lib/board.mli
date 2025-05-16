@@ -10,7 +10,7 @@ val initialize_board : int -> string -> t
 val marbles_at_pos : int -> t -> int
 (**[marbles_at_post board pos] is the number of marbles at [pos] in [board].*)
 
-val move_marbles : t -> int -> int -> bool
+val move_marbles : t -> int -> int -> bool Lwt.t
 (**[move_marbles board pos player] moves all marbles at [pos] for [player]. The
    marbles are one by one dropped into the successors of [pos] (excluding the
    opponent's mancala) until all of them have been distributed. If the last

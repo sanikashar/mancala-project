@@ -220,8 +220,9 @@ let rec run_loop mode b i =
         in
         print_endline ("Computer chooses pit " ^ string_of_int pit ^ "...");
         Unix.sleep 1;
-        ignore (Board.move_marbles b pit current_player);
-        run_loop mode b (i + 1))
+        (* Modified: Use Lwt_main.run to wait for the completion of move_marbles *)
+        let extra_turn = Lwt_main.run (Board.move_marbles b pit current_player) in
+        if extra_turn then run_loop mode b i else run_loop mode b (i + 1))
       else
         let () =
           try
@@ -249,7 +250,9 @@ let rec run_loop mode b i =
             | "1" | "2" | "3" | "4" | "5" | "6" ->
                 let current_player = ((i + 1) mod 2) + 1 in
                 let pit = (7 * current_player) - int_of_string input in
-                if Board.move_marbles b pit current_player then
+                (* Modified: Use Lwt_main.run to wait for the completion of move_marbles *)
+                let extra_turn = Lwt_main.run (Board.move_marbles b pit current_player) in
+                if extra_turn then
                   run_loop mode b i
                 else run_loop mode b (i + 1)
             | "7" | "0" ->
