@@ -1,5 +1,18 @@
-type game_state 
+type game_state = {
+  board : Board.t;
+  mutable current_player : int;
+  mutable player1_conn : (Lwt_io.input_channel * Lwt_io.output_channel) option;
+  mutable player2_conn : (Lwt_io.input_channel * Lwt_io.output_channel) option;
+  mode : string;
+  marbles : int;
+}
 (** Represents the state of a Mancala game *)
+
+val game : game_state option ref
+(** [game] is a reference to the current game state.*)
+
+val string_of_sockaddr : Unix.sockaddr -> string
+(** A human-readable string representing the socket address [addr].*)
 
 val create_game_state : string -> int -> game_state
 (** [create_game_state mode marbles] creates a new game state with the specified

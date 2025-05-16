@@ -1,4 +1,4 @@
-(** The type representing the client-side board. *)
+(** A client-side board. *)
 module ClientBoard = struct
   type t = { pits : int array }
 

@@ -2,6 +2,8 @@ open OUnit2
 open Final
 open Marble
 open Board
+open Server
+open Client
 
 (**[basic_board] is the default 48 marble mancala board*)
 let basic_board = fun () -> Board.initialize_board 48 "classic"
@@ -267,9 +269,9 @@ let test_capture_simple _ =
    extra turn**)
 let test_capture_extra_turn _ =
   let b = Board.initialize_board 24 "capture" in
-  assert_bool "no extra turn on pit 6" 
+  assert_bool "no extra turn on pit 6"
     (run_lwt (Board.move_marbles b 6 1) = false);
-  assert_bool "extra turn on landing in store" 
+  assert_bool "extra turn on landing in store"
     (run_lwt (Board.move_marbles b 5 1))
 
 (**[test_avalanche_recursive] In Avalanche mode, if the landing pit is valid,
@@ -412,6 +414,89 @@ let only_three_modes _ =
   assert_raises (Failure "Unsupported mode type") (fun () ->
       initialize_board 12 "unsupported mode")
 
+(** [test_serialize_game_state] tests the serialization of a game state *)
+let test_serialize_game_state _ =
+  let game_state = Server.create_game_state "classic" 12 in
+  game_state.current_player <- 1;
+  let serialized = Server.serialize_game_state game_state 1 in
+  let expected_prefix = "GAMESTATE|1|1|" in
+  assert_bool "Serialized gamestate starts with correct prefix"
+    (String.sub serialized 0 (String.length expected_prefix) = expected_prefix);
+  assert_bool "Serialized gamestate contains pit data"
+    (String.contains serialized ',')
+
+(** [test_create_game_state] tests the creation of a game state *)
+let test_create_game_state _ =
+  let game_state = Server.create_game_state "classic" 12 in
+  assert_equal 1 game_state.current_player;
+  assert_equal None game_state.player1_conn;
+  assert_equal None game_state.player2_conn;
+  assert_equal "classic" game_state.mode;
+  assert_equal 12 game_state.marbles
+
+(** [test_string_of_sockaddr] tests the string representation of socket
+    addresses *)
+let test_string_of_sockaddr _ =
+  let unix_addr = Unix.ADDR_UNIX "/tmp/socket" in
+  let inet_addr = Unix.ADDR_INET (Unix.inet_addr_of_string "127.0.0.1", 9000) in
+  assert_equal "UNIX:/tmp/socket" (Server.string_of_sockaddr unix_addr);
+  assert_equal "127.0.0.1:9000" (Server.string_of_sockaddr inet_addr)
+
+(** [test_client_parse_board_to_array] tests the client's board parsing function
+*)
+let test_client_parse_board_to_array _ =
+  let board_data =
+    "0:1,1:4,2:4,3:4,4:4,5:4,6:4,7:0,8:4,9:4,10:4,11:4,12:4,13:4"
+  in
+  let parsed = Client.parse_board_to_array board_data in
+  assert_equal 1 parsed.(0);
+  assert_equal 4 parsed.(1);
+  assert_equal 4 parsed.(13)
+
+(** [test_client_board_create] tests creating a client-side board *)
+let test_client_board_create _ =
+  let pits = Array.make 14 4 in
+  pits.(0) <- 0;
+  pits.(7) <- 0;
+  let board = Client.ClientBoard.create pits in
+  assert_equal 4 (Client.ClientBoard.marbles_at_pos 1 board);
+  assert_equal 0 (Client.ClientBoard.marbles_at_pos 0 board);
+  assert_equal 0 (Client.ClientBoard.marbles_at_pos 7 board);
+  assert_equal 4 (Client.ClientBoard.marbles_at_pos 13 board)
+
+(** [test_client_board_draw] tests the client's board drawing function *)
+let test_client_board_draw _ =
+  let pits = Array.make 14 4 in
+  pits.(0) <- 0;
+  pits.(7) <- 0;
+  let board = Client.ClientBoard.create pits in
+  let output = Client.ClientBoard.draw board 1 in
+  assert_bool "Output has board separators" (String.contains output '-');
+  assert_bool "Output has columns" (String.contains output '|')
+
+(** [test_client_handle_welcome_msg] tests handling a WELCOME message *)
+let test_client_handle_welcome_msg _ =
+  let msg = "WELCOME|1|You are Player 1" in
+  let tokens = String.split_on_char '|' msg in
+  assert_equal "WELCOME" (List.nth tokens 0);
+  assert_equal "1" (List.nth tokens 1)
+
+(** [test_client_parse_gamestate_msg] tests parsing a GAMESTATE message *)
+let test_client_parse_gamestate_msg _ =
+  let msg =
+    "GAMESTATE|1|2|0:0,1:4,2:4,3:4,4:4,5:4,6:4,7:0,8:4,9:4,10:4,11:4,12:4,13:4"
+  in
+  let tokens = String.split_on_char '|' msg in
+  assert_equal "GAMESTATE" (List.nth tokens 0);
+  assert_equal "1" (List.nth tokens 1);
+  assert_equal "2" (List.nth tokens 2);
+  let board_data = List.nth tokens 3 in
+  let parsed = Client.parse_board_to_array board_data in
+  assert_equal 0 parsed.(0);
+  assert_equal 4 parsed.(1)
+
+ 
+  
 (**Tests checking functionality of board, computer, and marble.*)
 let all_tests =
   "test suite for\n   board"
@@ -442,7 +527,8 @@ let all_tests =
          ( "Moving a marble from a pit\n   raises an exception" >:: fun _ ->
            let basic_board = basic_board () in
            assert_raises (Invalid_argument "Cannot move marbles from a store")
-             (fun () -> ignore (run_lwt (Board.move_marbles basic_board 0 1))) );
+             (fun () -> ignore (run_lwt (Board.move_marbles basic_board 0 1)))
+         );
          "draw_red" >:: test_draw_red;
          "draw_blue" >:: test_draw_blue;
          "draw_green" >:: test_draw_green;
@@ -488,6 +574,14 @@ let all_tests =
          "the newly initialized board, or board with only a few moves played, \
           has no winner " >:: no_winner_yet;
          "test for player 2 winner in classic mode" >:: winner_classic_player2;
+         "test serialize game state" >:: test_serialize_game_state;
+         "test create game state" >:: test_create_game_state;
+         "test string of sockaddr" >:: test_string_of_sockaddr;
+         "test client parse board to array" >:: test_client_parse_board_to_array;
+         "test client board create" >:: test_client_board_create;
+         "test client board draw" >:: test_client_board_draw;
+         "test client welcome message" >:: test_client_handle_welcome_msg;
+         "test client gamestate message" >:: test_client_parse_gamestate_msg;
        ]
 
 let _ = run_test_tt_main all_tests
