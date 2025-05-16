@@ -67,7 +67,7 @@ let initialize_board marbles mode =
       | "classic" -> Classic
       | "avalanche" -> Avalanche
       | "capture" -> Capture
-      | _ -> failwith "Unsupported mode type"
+      | _ -> failwith "Unsupported mode type"[@coverage off]
     in
     { board; mode = m }
 
@@ -337,104 +337,3 @@ let move_marbles (board : t) pos player =
         end
         else Lwt.return false
 
-(**[string_rep board player] is the string representation of [board], as seen on
-   [player]'s screen.*)
-let string_rep (board : t) player =
-  let buffer = Buffer.create 1024 in
-
-  let add_str str = Buffer.add_string buffer str in
-
-  let add_nl () = Buffer.add_string buffer "&" in
-
-  let draw_marble_str marbles index =
-    if index < List.length marbles then
-      Marble.draw_marble (List.nth marbles index)
-    else " "
-  in
-
-  let pit_0 = get_pit 0 board in
-  add_str "\t -------------\n";
-  for x = 0 to 4 do
-    add_str "\t|            |";
-
-    let marbles_row =
-      String.concat ""
-        (List.init 4 (fun i -> draw_marble_str pit_0 ((x * 4) + i)))
-    in
-
-    let len = String.length marbles_row in
-    add_str (String.sub marbles_row 0 (min len 9));
-    add_nl ()
-  done;
-  add_str "\t -------------\n";
-
-  let p1_pit_index = ref 13 in
-  let p2_pit_index = ref 1 in
-  while !p1_pit_index > 7 && !p2_pit_index < 7 do
-    add_str
-      ((if player = 1 then string_of_int (7 - !p2_pit_index) else "")
-      ^ "\t\t "
-      ^ if player = 2 then string_of_int (14 - !p1_pit_index) else "");
-    add_nl ();
-
-    add_str " -----------\t -----------\n";
-
-    for j = 0 to 2 do
-      let p1_marbles = get_pit !p1_pit_index board in
-      let p2_marbles = get_pit !p2_pit_index board in
-
-      add_str "|            | |            |";
-
-      let row_index = j * 6 in
-
-      let p1_marbles_row =
-        String.concat ""
-          (List.init 6 (fun i ->
-               if row_index + i < List.length p1_marbles then
-                 draw_marble_str p1_marbles (row_index + i)
-               else " "))
-      in
-
-      let p2_marbles_row =
-        String.concat ""
-          (List.init 6 (fun i ->
-               if row_index + i < List.length p2_marbles then
-                 draw_marble_str p2_marbles (row_index + i)
-               else " "))
-      in
-
-      let combined_line =
-        String.sub "|            | |            |" 0 14
-        ^ String.sub p2_marbles_row 0 (min 8 (String.length p2_marbles_row))
-        ^ " | |"
-        ^ String.sub p1_marbles_row 0 (min 8 (String.length p1_marbles_row))
-        ^ "    |"
-      in
-      add_str combined_line;
-      add_nl ()
-    done;
-
-    add_str " -----------\t -----------\n";
-
-    p1_pit_index := !p1_pit_index - 1;
-    p2_pit_index := !p2_pit_index + 1
-  done;
-
-  (* mancala at 7 (player 1's store) *)
-  let pit_7 = get_pit 7 board in
-  add_str "\t -------------\n";
-  for x = 0 to 4 do
-    add_str "\t|            |";
-
-    let marbles_row =
-      String.concat ""
-        (List.init 4 (fun i -> draw_marble_str pit_7 ((x * 4) + i)))
-    in
-
-    let len = String.length marbles_row in
-    add_str (String.sub marbles_row 0 (min len 9));
-    add_nl ()
-  done;
-  add_str "\t -------------\n";
-
-  Buffer.contents buffer

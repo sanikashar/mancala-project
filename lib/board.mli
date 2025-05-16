@@ -40,7 +40,3 @@ val get_pit : int -> t -> Marble.t list
 val random_color : unit -> string
 (**[random_color ()] returns one of ["red"; "yellow"; "green"; "blue"] based on
    randomness *)
-
-val string_rep : t -> int -> string
-(**[string_rep board player] returns a string representation of [board] in
-   [player]'s point of view.*)

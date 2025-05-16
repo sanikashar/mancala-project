@@ -1,5 +1,3 @@
-(** Module for the Mancala client implementation *)
-
 (** Client-side representation of the game board *)
 module ClientBoard : sig
   type t
