@@ -137,23 +137,27 @@ let handle_server_msg msg in_chan out_chan =
 (* Connects to the server at [addr] and [port] and returns input/output
    channels *)
 let connect addr port =
-  let sockaddr = Unix.ADDR_INET (Unix.inet_addr_of_string addr, port) in
+  try%lwt
+    let sockaddr = Unix.ADDR_INET (Unix.inet_addr_of_string addr, port) in
 
-  let%lwt () = Lwt_io.printl "Connecting to Mancala server..." in
+    let%lwt () = Lwt_io.printl "Connecting to Mancala server..." in
 
-  Lwt_io.with_connection sockaddr (fun (in_chan, out_chan) ->
-      let%lwt () = Lwt_io.printl "Connected! Waiting for other player..." in
+    Lwt_io.with_connection sockaddr (fun (in_chan, out_chan) ->
+        let%lwt () = Lwt_io.printl "Connected! Waiting for other player..." in
 
-      let rec client_loop () =
-        try%lwt
-          let%lwt line = Lwt_io.read_line in_chan in
-          let%lwt () = handle_server_msg line in_chan out_chan in
-          client_loop ()
-        with
-        | End_of_file -> Lwt_io.printl "Server closed the connection."
-        | exn -> Lwt_io.printf "Error: %s\n" (Printexc.to_string exn)
-      in
-      client_loop ())
+        let rec client_loop () =
+          try%lwt
+            let%lwt line = Lwt_io.read_line in_chan in
+            let%lwt () = handle_server_msg line in_chan out_chan in
+            client_loop ()
+          with
+          | End_of_file -> Lwt_io.printl "Server closed the connection."
+          | exn -> Lwt_io.printf "Error: %s\n" (Printexc.to_string exn)
+        in
+        client_loop ())
+  with e ->
+    let%lwt () = Lwt_io.printf "Error: Unable to connect to server.\n" in
+    Lwt.return (exit 1)
 
 let run_client () =
   let addr = ref "127.0.0.1" in
@@ -167,6 +171,20 @@ let run_client () =
   in
 
   let usage_msg = "Usage: mancala_client [-addr address] [-port port]" in
-
   Arg.parse speclist (fun _ -> ()) usage_msg;
+
+  print_endline
+    ("Current address is " ^ !addr ^ ". Press Enter to keep or type a new one:");
+  let user_addr = read_line () in
+  if user_addr <> "" then addr := user_addr;
+
+  print_endline
+    ("Current port is " ^ string_of_int !port
+   ^ ". Press Enter to keep or type a new one:");
+  let user_port = read_line () in
+  (if user_port <> "" then
+     try port := int_of_string user_port
+     with Failure _ ->
+       Printf.printf "Invalid port. Keeping default: %d\n" !port);
+
   Lwt_main.run (connect !addr !port)
