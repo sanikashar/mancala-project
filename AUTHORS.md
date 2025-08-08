@@ -1,8 +1,8 @@
 Collaborators:
 
-- Anika Chandra(asc344)
-- Sanika Sharma(ss4298)
-- Lauren Pothuru(lsp75)
+- Anika Chandra
+- Sanika Sharma
+- Lauren Pothuru
 
 Citations:
 

@@ -2,18 +2,9 @@
 # Members of your group.
 group:
   - name: Anika Chandra
-    netid: asc344
   - name: Sanika Sharma
-    netid: ss4298
   - name: Lauren Pothuru
-    netid: lsp75
 
-# Your PM.
-pm:
-  name: Gurleen Kaur
-  netid: gk325
-# Set to false if you don't want your gallery entry to be public.
-publish: true
 # Pithy title
 title: "(Prof) Mohan's Majestic Mancala"
 # OK if this is a Cornell Github link, but public gallery viewers won't be able to see it.
